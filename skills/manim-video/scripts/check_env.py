@@ -49,7 +49,7 @@ def check_command(cmd_name, test_arg="--version"):
         return False, None
     
     try:
-        res = subprocess.run([cmd_path, test_arg], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", timeout=5)
+        res = subprocess.run([cmd_path, test_arg], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", timeout=5, check=True)
         first_line = (res.stdout or res.stderr).splitlines()[0] if (res.stdout or res.stderr) else "OK"
         print_status(cmd_name, True, f"{first_line[:50]}... ({cmd_path})")
         return True, cmd_path
@@ -81,12 +81,13 @@ def main():
     py_ok = check_python()
     manim_ok = check_manim()
     ffmpeg_ok, _ = check_command("ffmpeg", "-version")
+    ffprobe_ok, _ = check_command("ffprobe", "-version")
     latex_ok, _ = check_command("latex", "--version")
     dvisvgm_ok, _ = check_command("dvisvgm", "--version")
     font_ok, pref_font = check_chinese_fonts()
     
     print("=" * 60)
-    all_ok = py_ok and manim_ok and ffmpeg_ok and font_ok
+    all_ok = py_ok and manim_ok and ffmpeg_ok and ffprobe_ok and font_ok
     if all_ok:
         print("[OK] 恭喜！核心视频渲染环境配置完整，可直接开始制作数学动画！")
         if not latex_ok or not dvisvgm_ok:

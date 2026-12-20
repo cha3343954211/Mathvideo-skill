@@ -1,73 +1,39 @@
-"""
-Scene 01: 引子与直觉提问 (The Hook)
-提出问题：两条直角边的平方和，为什么永远等于斜边的平方？
-"""
+"""从一个直角三角形开始。"""
 from manim import *
-from theme_config import BaseMathScene, MathTheme
+from theme_config import ProofScene, A, B, GOLDEN, MINT, SKY, PAPER, WEST
 
-class Scene01Intro(BaseMathScene):
+
+class Scene01Intro(ProofScene):
     def construct(self):
         super().construct()
-        
-        # 1. 播放标题
-        title = self.play_show_title("勾股定理：几何直观证明", "Pythagorean Theorem: Visual Proof")
-        self.set_caption("在任意直角三角形中，两直角边与斜边存在永恒的秘密...")
-        
-        # 2. 构造直角三角形 (a=3, b=2) 居中偏下
-        scale = 0.8
-        a = 3.0 * scale
-        b = 2.0 * scale
-        
-        p_c = np.array([-1.5, -1.0, 0])      # 直角顶点
-        p_a = p_c + np.array([a, 0, 0])     # 直角边 a 的端点
-        p_b = p_c + np.array([0, b, 0])     # 直角边 b 的端点
-        
-        triangle = Polygon(p_c, p_a, p_b, color=MathTheme.BLUE, fill_opacity=0.3, stroke_width=4)
-        
-        # 直角标记
-        right_angle = RightAngle(
-            Line(p_c, p_a), Line(p_c, p_b),
-            length=0.35, color=MathTheme.TEXT_MUTED
-        )
-        
-        # 边长标注
-        label_a = MathTex("a", color=MathTheme.TEXT_MAIN).next_to(Line(p_c, p_a), DOWN, buff=0.15)
-        label_b = MathTex("b", color=MathTheme.TEXT_MAIN).next_to(Line(p_c, p_b), LEFT, buff=0.15)
-        label_c = MathTex("c", color=MathTheme.TEXT_MAIN).next_to(Line(p_a, p_b).get_center(), UP + RIGHT, buff=0.1)
-        
-        tri_group = VGroup(triangle, right_angle, label_a, label_b, label_c)
-        
-        self.play(Create(triangle), Create(right_angle), run_time=1.2)
-        self.play(Write(label_a), Write(label_b), Write(label_c), run_time=1.0)
-        self.pause(1.0)
-        
-        # 3. 三条边向外长出正方形 (几何直观)
-        self.set_caption("三条边各自向外延伸出正方形，面积分别为 a², b² 和 c²")
-        
-        # 边 a 对应正方形 (下侧)
-        sq_a = Square(side_length=a, fill_color=MathTheme.BLUE, fill_opacity=0.4, stroke_color=MathTheme.BLUE)
-        sq_a.next_to(Line(p_c, p_a), DOWN, buff=0)
-        txt_a2 = MathTex("a^2", color=MathTheme.TEXT_MAIN).move_to(sq_a.get_center())
-        
-        # 边 b 对应正方形 (左侧)
-        sq_b = Square(side_length=b, fill_color=MathTheme.ORANGE, fill_opacity=0.4, stroke_color=MathTheme.ORANGE)
-        sq_b.next_to(Line(p_c, p_b), LEFT, buff=0)
-        txt_b2 = MathTex("b^2", color=MathTheme.TEXT_MAIN).move_to(sq_b.get_center())
-        
-        self.play(
-            GrowFromEdge(sq_a, UP), Write(txt_a2),
-            GrowFromEdge(sq_b, RIGHT), Write(txt_b2),
-            run_time=1.5
-        )
-        self.pause(1.2)
-        
-        # 提出核心疑问
-        self.set_caption("如何不靠繁琐计算，仅凭一双眼睛就能看清：a² + b² = c²？")
-        self.pause(1.5)
-        
-        # 清场过渡
-        self.clear_caption()
-        self.play(
-            *[FadeOut(mob) for mob in [tri_group, sq_a, txt_a2, sq_b, txt_b2, title]],
-            run_time=0.8
-        )
+        start = LEFT * 2.5 + DOWN * 1.3
+        u, v = start + RIGHT * A * 1.85, start + UP * B * 1.85
+        sides = VGroup(Line(start, u, color=MINT), Line(start, v, color=SKY),
+                       Line(u, v, color=GOLDEN)).set_stroke(width=5)
+        mark = RightAngle(*sides[:2], length=0.27, color=PAPER)
+        labels = VGroup(*(MathTex(name, color=color).next_to(line.get_center(), direction, buff=0.17)
+                          for name, line, direction, color in zip(
+                              "abc", sides, [DOWN, LEFT, UR], [MINT, SKY, GOLDEN])))
+        title = self.heading("直角三角形的三条边，有什么关系？")
+        self.play(Create(sides[:2]), Create(mark), run_time=0.9)
+        self.play(Create(sides[2]), FadeIn(labels), FadeIn(title), run_time=0.8)
+        note = self.note("两条直角边长为 a 和 b，斜边长为 c。")
+        self.play(FadeIn(note))
+        self.wait(1.4)
+
+        board = self.board(WEST)
+        frame, pieces, _ = board
+        next_title = self.heading("把四个全等的三角形放进正方形")
+        next_note = self.note("每条外边都由一段 a 和一段 b 拼成。")
+        self.play(FadeOut(labels), FadeOut(mark), FadeOut(title), FadeOut(note), run_time=0.45)
+        self.play(ReplacementTransform(sides, pieces[0]),
+                  FadeIn(next_title), FadeIn(next_note), run_time=0.9)
+        self.play(LaggedStart(*(TransformFromCopy(pieces[0], p) for p in pieces[1:]),
+                              lag_ratio=0.4), Create(frame), run_time=1.8)
+        lengths = VGroup(*(MathTex(t, color=c, font_size=36).next_to(
+            frame.get_corner(DL) + RIGHT * x, DOWN)
+            for t, c, x in [("a", MINT, A / 2), ("b", SKY, A + B / 2)]))
+        side = MathTex("a+b", color=PAPER, font_size=44).move_to(RIGHT * 2.8 + UP * 0.25)
+        self.play(FadeIn(lengths), Write(side))
+        self.wait(1.4)
+        self.play(FadeOut(lengths), FadeOut(side), FadeOut(next_note), FadeOut(next_title))

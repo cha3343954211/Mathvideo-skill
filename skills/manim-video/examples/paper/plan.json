@@ -1,0 +1,148 @@
+{
+  "title": "斜边去哪儿了？",
+  "audience": "学过长方形面积的小学生",
+  "question": "平行四边形的面积可以用底乘斜边吗？",
+  "misconception": "把邻边当作高",
+  "checks": [
+    "水平偏移4，高3，斜边5",
+    "底6，高3，面积18",
+    "偏移缩短到1时高仍为3"
+  ],
+  "voice": "(一位亲切的女数学老师，普通话，坐在学生旁边轻声讲题，语气温和自然，语速适中，有耐心)",
+  "beats": [
+    {
+      "id": "choice",
+      "text": "这张纸的底边长六厘米，斜边长五厘米。算面积，直接用六乘五，行吗？",
+      "caption": "面积能用 6 × 5 吗？",
+      "action": "标出底与斜边",
+      "pause_after": 1.1,
+      "intent": "预测",
+      "direction": {
+        "focus": "底与斜边",
+        "evidence": "六和五量的是两条相邻边",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.14
+      }
+    },
+    {
+      "id": "cut",
+      "text": "从左上角，竖直剪一刀。",
+      "caption": "从这个角竖直剪开。",
+      "action": "画垂线，标直角",
+      "pause_after": 0.25,
+      "intent": "观察",
+      "direction": {
+        "focus": "左上顶点",
+        "evidence": "剪开线与底边垂直",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.14
+      }
+    },
+    {
+      "id": "move",
+      "text": "把剪下来的三角形，平移到右边。",
+      "caption": "把三角形移到另一边。",
+      "action": "保留原轮廓，平移六厘米",
+      "pause_after": 0.25,
+      "intent": "观察",
+      "direction": {
+        "focus": "橙色三角形",
+        "evidence": "平移后斜边重合",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.14
+      }
+    },
+    {
+      "id": "seam",
+      "text": "两条斜边刚好贴在一起。你看，外面围成了一个长方形。",
+      "caption": "斜边成了里面的一条接缝。",
+      "action": "描出新外框",
+      "pause_after": 0.25,
+      "intent": "观察",
+      "direction": {
+        "focus": "拼合后的外框",
+        "evidence": "红线变成接缝，外框是长方形",
+        "camera": "move"
+      },
+      "trim": {
+        "lead": 0.14
+      }
+    },
+    {
+      "id": "measure",
+      "text": "底还是六厘米。另一条边呢？量一量，只有三厘米。",
+      "caption": "长方形的另一边有多长？",
+      "action": "尺子量出三厘米",
+      "pause_after": 0.48,
+      "answer": "垂直高度是 3 厘米。",
+      "intent": "观察",
+      "direction": {
+        "focus": "长方形左边",
+        "evidence": "一格一厘米，竖向共三格",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.14
+      },
+      "answer_at": 4.16
+    },
+    {
+      "id": "area",
+      "text": "一块纸也没丢。六乘三，面积就是十八平方厘米。",
+      "caption": "两块纸都在，面积没变。",
+      "action": "拼出面积算式",
+      "pause_after": 0.55,
+      "answer": "面积是 18 平方厘米。",
+      "intent": "观察",
+      "direction": {
+        "focus": "两条不同颜色的边",
+        "evidence": "底和高分别进入乘法式",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.14
+      },
+      "answer_at": 2.85
+    },
+    {
+      "id": "test",
+      "text": "要是把上边往左推，斜边变短了，面积会跟着变小吗？",
+      "caption": "斜边变短，面积会变小吗？",
+      "action": "恢复斜四边形并剪切变换",
+      "pause_after": 1.45,
+      "intent": "预测",
+      "direction": {
+        "focus": "平行线之间的距离",
+        "evidence": "上边水平滑动，斜边缩短",
+        "camera": "move"
+      },
+      "trim": {
+        "lead": 0.14
+      }
+    },
+    {
+      "id": "resolve",
+      "text": "底边还是六厘米，两条平行线之间，还是三厘米。面积没变，仍然是十八平方厘米。",
+      "caption": "底和高都没变。",
+      "action": "平移较小的三角形验证",
+      "pause_after": 0.9,
+      "answer": "仍是 18 平方厘米。",
+      "intent": "观察",
+      "direction": {
+        "focus": "第二次拼接",
+        "evidence": "长方形的长、宽与第一次相同",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.14
+      },
+      "answer_at": 5.36
+    }
+  ]
+}

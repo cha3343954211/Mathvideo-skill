@@ -26,7 +26,7 @@
      
      # 正确做法：使用坐标系自带的 c2p (coords_to_point)
      axes = Axes(x_range=[-2, 5], y_range=[-1, 8])
-     dot = Dot(axes.c2p(2, 3), color=MathTheme.ORANGE)
+     dot = Dot(axes.c2p(2, 3), color=self.theme.secondary)
      ```
 2. **动态切线与割线标准模式**
    - 使用 `ValueTracker` 动态驱动切点 $x$ 的演化：
@@ -45,9 +45,9 @@
    - 避免将一整行公式写成一个字符串，按符号单元切分，以便做局部的 `TransformMatchingTex` 或变色：
      ```python
      eq1 = MathTex("a^2", "+", "b^2", "=", "c^2")
-     eq1[0].set_color(MathTheme.BLUE)
-     eq1[2].set_color(MathTheme.GREEN)
-     eq1[4].set_color(MathTheme.YELLOW)
+     eq1[0].set_color(self.theme.primary)
+     eq1[2].set_color(self.theme.success)
+     eq1[4].set_color(self.theme.accent)
      ```
 2. **符号对齐推导**
    - 多行公式推导时，使用 `align_to` 保持等号对齐：

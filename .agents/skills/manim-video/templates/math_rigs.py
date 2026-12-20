@@ -62,6 +62,7 @@ class DynamicTangentRig(VGroup):
         show_projections=True,
         decimal_places=2,
         dx_sample=0.001,
+        label_position=None,
         **kwargs
     ):
         super().__init__(**kwargs)
@@ -118,24 +119,25 @@ class DynamicTangentRig(VGroup):
             self.v_projection = always_redraw(get_v_line)
             self.add(self.v_projection)
 
-        # 4. 实时斜率动态标签 (Slope Indicator: k = f'(x))
         if self.show_slope_label:
-            def get_slope_group():
+            # 数字单独更新，避免为每个斜率重新编译整条 LaTeX 公式。
+            prefix = MathTex("k =", font_size=28, color=tangent_color)
+            value = DecimalNumber(0, num_decimal_places=decimal_places,
+                                  font_size=28, color=tangent_color)
+            self.slope_group = VGroup(prefix, value)
+
+            def update_label(group):
                 x = self.tracker.get_value()
-                y = self.func(x)
-                slope = (self.func(x + self.dx_sample) - self.func(x - self.dx_sample)) / (2 * self.dx_sample)
-                p_dot = self.axes.c2p(x, y)
+                dx = self.dx_sample
+                slope = (self.func(x + dx) - self.func(x - dx)) / (2 * dx)
+                group[1].set_value(round(slope, decimal_places) or 0.0)
+                group.arrange(RIGHT, buff=0.09)
+                if label_position is not None:
+                    group.move_to(label_position)
+                else:
+                    group.next_to(self.axes.c2p(x, self.func(x)), UL if slope > 0 else UR, buff=0.2)
 
-                label_tex = MathTex(
-                    f"k = {slope:.{self.decimal_places}f}",
-                    font_size=22,
-                    color=self.tangent_color
-                )
-                # 放在点上方稍作位移，防止与坐标轴或线段穿透
-                label_tex.next_to(p_dot, UR, buff=0.15)
-                return label_tex
-
-            self.slope_group = always_redraw(get_slope_group)
+            self.slope_group.add_updater(update_label, call_updater=True)
             self.add(self.slope_group)
 
 
@@ -172,41 +174,48 @@ class DynamicRiemannRig(VGroup):
         self.show_area_label = show_area_label
         self.input_sample_type = input_sample_type
 
-        # 动态重绘的矩形条集合
+        if not self.x_min < self.x_max:
+            raise ValueError("积分区间必须递增")
+        if input_sample_type not in ("left", "center", "right"):
+            raise ValueError("采样方式应为 left、center 或 right")
+
         def get_rectangles():
-            n = max(int(np.round(self.n_tracker.get_value())), 1)
-            rects = self.axes.get_riemann_rectangles(
-                self.axes.plot(self.func, x_range=[self.x_min, self.x_max]),
-                x_range=[self.x_min, self.x_max],
-                dx=(self.x_max - self.x_min) / n,
-                color=self.color_scheme,
-                fill_opacity=self.fill_opacity,
-                stroke_width=self.stroke_width,
-                input_sample_type=self.input_sample_type
-            )
+            edges, heights = self.samples()
+            rects = VGroup()
+            for x, stop, y, color in zip(edges, edges[1:], heights,
+                                         color_gradient(color_scheme, len(heights))):
+                points = [axes.c2p(x, 0), axes.c2p(stop, 0), axes.c2p(stop, y), axes.c2p(x, y)]
+                rects.add(Polygon(*points, color=color if y >= 0 else invert_color(color),
+                                  fill_opacity=fill_opacity, stroke_width=stroke_width))
             return rects
 
         self.rectangles = always_redraw(get_rectangles)
         self.add(self.rectangles)
-
-        # 动态面积与分割数指示器
         if self.show_area_label:
-            def get_status_label():
-                n = max(int(np.round(self.n_tracker.get_value())), 1)
-                dx = (self.x_max - self.x_min) / n
-                # 计算黎曼和
-                xs = np.linspace(self.x_min, self.x_max - dx, n)
-                approx_area = sum(self.func(x) * dx for x in xs)
+            count = VGroup(MathTex("n =", font_size=28),
+                           DecimalNumber(1, num_decimal_places=0, font_size=28))
+            area = VGroup(MathTex(r"S_n \approx", font_size=28, color=YELLOW),
+                          DecimalNumber(0, num_decimal_places=3, font_size=28, color=YELLOW))
+            self.status_label = VGroup(count, area)
 
-                n_tex = MathTex(f"n = {n}", font_size=24, color=WHITE)
-                area_tex = MathTex(f"S \\approx {approx_area:.3f}", font_size=24, color=YELLOW)
-                group = VGroup(n_tex, area_tex).arrange(DOWN, aligned_edge=LEFT, buff=0.15)
-                # 放在坐标系右上角安全区
-                group.to_corner(UR, buff=0.8)
-                return group
+            def update_status(group):
+                edges, heights = self.samples()
+                group[0][1].set_value(len(heights))
+                group[1][1].set_value(np.dot(np.diff(edges), heights))
+                for row in group:
+                    row.arrange(RIGHT, buff=0.1)
+                group.arrange(DOWN, aligned_edge=LEFT, buff=0.15).to_corner(UR, buff=0.8)
 
-            self.status_label = always_redraw(get_status_label)
+            self.status_label.add_updater(update_status, call_updater=True)
             self.add(self.status_label)
+
+    def samples(self):
+        """图形与数字共用同一套端点、中点和等分数。"""
+        n = max(int(np.round(self.n_tracker.get_value())), 1)
+        edges = np.linspace(self.x_min, self.x_max, n + 1)
+        offset = {"left": 0, "center": 0.5, "right": 1}[self.input_sample_type]
+        points = edges[:-1] + offset * np.diff(edges)
+        return edges, np.array([self.func(x) for x in points])
 
 
 # =========================================================================

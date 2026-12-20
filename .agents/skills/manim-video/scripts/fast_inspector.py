@@ -73,4 +73,4 @@ if __name__ == "__main__":
     parser.add_argument("-o", "--output", default=None, help="目标保存图片路径")
     args = parser.parse_args()
 
-    inspect_frame(args.script, args.scene, args.output)
+    sys.exit(0 if inspect_frame(args.script, args.scene, args.output) else 1)
