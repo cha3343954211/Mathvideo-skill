@@ -295,7 +295,8 @@ class BaseMathScene(Scene):
     def make_math(self, tex_string, font_size=36, color=None, **kwargs):
         """创建数学公式 (智能适配深色/浅色背景，Unicode 汉字自动防护)"""
         import re
-        if re.search(r'[\u4e00-\u9fa5]', tex_string):
+        parts = (tex_string,) if isinstance(tex_string, str) else tuple(tex_string)
+        if re.search(r'[\u4e00-\u9fa5]', "".join(parts)):
             import warnings
             warnings.warn(
                 f"\n[LaTeX 编码安全警告] MathTex 中检测到中文字符: '{tex_string}'！\n"
@@ -303,13 +304,11 @@ class BaseMathScene(Scene):
                 UserWarning
             )
         c = color if color is not None else self.theme.text_main
-        return MathTex(tex_string, font_size=font_size, color=c, **kwargs)
+        return MathTex(*parts, font_size=font_size, color=c, **kwargs)
 
     def colorize_formula(self, math_tex, color_map):
         """
-        公式智能多项式着色器：
-        直接传入子字符串映射字典，例如 {"f(x)": BLUE, "x^2": ORANGE, "\\Delta x": RED}
-        自动为公式指定部分精确着色，告别手动切片索引的痛苦！
+        按已分组的公式项着色，例如 make_math(["x", "+", "y"])。
         """
         for substring, color in color_map.items():
             math_tex.set_color_by_tex(substring, color)
@@ -463,7 +462,8 @@ class BaseMathScene(Scene):
         if self.caption_mobject is None:
             self.play(FadeIn(txt, shift=UP * 0.1), run_time=0.3)
         else:
-            self.play(ReplacementTransform(self.caption_mobject, txt), run_time=0.3)
+            self.play(FadeOut(self.caption_mobject), run_time=0.15)
+            self.play(FadeIn(txt), run_time=0.15)
         self.caption_mobject = txt
         return txt
 

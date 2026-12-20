@@ -1,133 +1,101 @@
 ---
 name: manim-video
-description: "基于 Manim 的专业数学视频制作全流程工作流：吸收 Lemo-Opuscar 电影导演语法与 Xiaoma-Studio 工业自检体系。涵盖教学叙事拆解、动态分镜设计、高品质声音工程（真人质感 TTS 解说/顿悟纯净真静音/环境 BGM 混流）、模块化 Scene 编码、九宫格拼图看板自检（Contact Sheet）与自动化成片体检（-14 LUFS 响度/黑帧/冻结检测）。"
-version: 2.1.0
+description: 用 Manim 创作、修改或排查数学教学视频。适用于自然中文讲解、几何证明、函数和微积分动画、配音字幕同步、分幕渲染、内容复审与视频技术检查。
 metadata:
-  tags: [manim, math-video, animation, 3blue1brown, education, visualization, cinematic, opuscar, studio]
+  tags: [manim, math-video, education, visualization, narration]
 ---
 
-# 电影级数学视频全流程制作指南 (Manim Video Skill 2.1)
+# 数学视频制作
 
-## 适用场景
+## 从观众会想错的地方开始
 
-当用户提出以下需求时加载并执行此 Skill：
-- **制作数学可视化与科普视频**：微积分、线性代数、几何证明、概率统计、数论或物理数学动画。
-- **高质感科普动画片**：将抽象晦涩的数学命题转化为好莱坞纪录片级直观叙事，融合 3Blue1Brown 直觉与多元艺术媒介质感。
-- **Manim 代码编写、调试与工业体检**：编写严谨防出界、中文友好、声画毫秒级咬合、通过工业级 QA（-14 LUFS）的成片工程。
+先找出观众真正要弄明白的一个问题，以及他们已经会用的一种方法。按[教学设计](references/teaching_design.md)选能在图上验证的现象。比如讲导数，先让球飞过最高点，观众判断速度是否为零，再分别量水平位移和高度差。其他题材不必套用提问开头。
 
----
+- 新建课程时，用[讲解草稿](templates/script_timeline_template.md)对齐受众、时长、画幅、问题和证据。按创作者的审稿要求推进，沿用已确定的内容与声音选择。调试、复现或修改已有场景时保留用户要求不变的部分。
+- [口播试读](references/natural_narration.md)时把自己当成在给一个人讲题。先说具体变化，再给名称。删掉能套在任何题目上的开场白、赞叹和结尾。让读者有机会想出答案，尤其检查字幕有没有抢答。
+- 写[分镜](templates/storyboard_template.md)前选一个一直留在画面里的对象。依照[画面衔接](references/visual_storytelling.md)和[动作选择](references/motion_principles.md)，让移动表示数量变化、位置关系或推理。省去没有解释作用的双语标题、弹跳、闪烁、装饰性推拉和清屏。需要比较时再分屏。
+- 先按[数学验算](references/math_verification.md)核对假设、单位、符号、至少一组具体数值及边界情况。数学错误先修正，再打磨动画。
 
-## ⚡ 核心哲学：导演级六步闭环制作工作流
+## 从数学关系选择画面
 
-视频质量的评价核心顺序为：**声音 (Sound) $\rightarrow$ 节奏 (Rhythm) $\rightarrow$ 镜头运镜 (Camera) $\rightarrow$ 导演调度 (Directing)**。
+新课先按[分镜与视觉设计](references/directing.md)选出需要观众亲眼看见的变化。可在每段加入 direction，写明关注对象、证据、机位。用 --review 逐段回放并检查。面向小屏时，用 CameraLesson.protect_text 标记关键单行数字，再看缩小后的成片。
 
-```mermaid
-flowchart TD
-    Step1[第 1 步: 时间轴剧本与开场钩子<br/>Logline & Hook Timeline] --> Gate{用户审阅与改动确认<br/>User Review Gate}
-    Gate -- 确认无误 --> AudioGate{【强制询问】声音设计决策<br/>Voiceover Decision Gate}
-    AudioGate -- 真人质感配音模式 --> VoiceYes[锁定语音物理时长<br/>高保真神经网络解说]
-    AudioGate -- 纯净无声/留白模式 --> VoiceNo[自适应认知阅读节奏<br/>read_pause 心理模型]
-    VoiceYes --> Step2[第 2 步: 电影级动态分镜<br/>Director's Storyboard]
-    VoiceNo --> Step2
-    Step2 --> Step3[第 3 步: 模块化 Scene 编码<br/>Modular Manim Code]
-    Step3 --> Step4[第 4 步: 拼图看板通览自检<br/>Contact Sheet QA]
-    Step4 --> Step5[第 5 步: 自动化工业级体检<br/>qa.py: 黑帧/静止/-14 LUFS]
-    Step5 --> Step6[第 6 步: 母带高清导出与无损拼接<br/>Master 1080p & Stitch]
+[剪纸示例](examples/paper/README.md)用[拼接组件](templates/paper_rig.py)演示斜边为什么不参与面积乘法。[分镜计划](examples/paper/plan.json)中有两次预测，第二次只改变水平偏移。与[正弦曲线](examples/sine/camera.py)对比，面积拼接期间保持机位稳定，轨迹追踪时可以随点移动。
+
+## 先做一次听觉和画面试验
+
+选一个最容易误解的瞬间，先做几秒试片。静音时观众能否顺着同一个对象看到证据？单听口播时，是否每句都重新起调或机械停顿？一段里只保留一个需要视线追踪的变化。按[停顿剪辑与关键句对齐](references/phrase_editing.md)试听、调整，再推进全片。保留原始录音，别剪掉本该让观众思考的时间。
+
+[正弦示例](examples/sine/scene.py)和[讲解计划](examples/sine/plan.json)演示了怎样先让观众看到投影，再引入坐标。附带剪好的合成音，可在技能目录执行。使用 [phrase_edit](scripts/phrase_edit.py) 编辑新录音，使用 [review_cuts](scripts/review_cuts.py) 导出重点片段供复听。
+
+~~~shell
+python scripts/produce.py examples/sine/scene.py:Sine --plan examples/sine/plan.json --engine recordings --recordings examples/sine/voice --quality h --output out/Sine.mp4
+python scripts/review_cuts.py out/Sine.mp4 --plan examples/sine/plan.json
+~~~
+
+## 按教学需要选机位
+
+需要从局部看全貌、追踪切点、沿投影线切换观察对象时，使用[连续运镜模板](templates/camera_scene.py)。先读[取景、跟拍与字幕固定](references/camera.md)。镜头从哪儿出发、结束时必须同时看到什么，写进分镜。讲数值或留时间让人预测时保持画面稳定。无需移动就能说明关系的段落继续用固定机位。
+
+[正弦运镜版](examples/sine/camera.py)复用固定版的台词和录音。在技能目录运行下面的命令。镜头记录随节拍报告写入 shots。抽查运动中途的字幕和边缘标签。
+
+~~~shell
+python scripts/produce.py examples/sine/camera.py:SineCamera --plan examples/sine/plan.json --engine recordings --recordings examples/sine/voice --quality h --output out/SineCamera.mp4 --strict
+~~~
+
+## 选择制作路径
+
+在独立项目目录运行，使用绝对路径定位本技能。下例从技能目录执行，适合单任务。分开并行任务的工作目录，避免共用 TeX 临时文件。用 `python scripts/check_env.py` 确认 Manim、FFmpeg、FFprobe、LaTeX、dvisvgm 和中文字体可用。
+
+### 连续讲解与配音
+
+建议先阅读[投球示例](examples/apex/plan.json)及[场景](examples/apex/scene.py)。下面的命令直接使用随包附带的 13 段离线合成音，不用下载模型。去掉 --strict 时，编辑建议和疑似停顿仅提示复核。
+
+```text
+python scripts/produce.py examples/apex/scene.py:Apex --plan examples/apex/plan.json --engine recordings --recordings examples/apex/voice --quality l --output out/apex.mp4 --strict
 ```
 
-### 第 1 步：时间轴剧本与开场钩子（【强制】用户审核门控）
-> ⚠️ **硬性红线**：严禁在未输出时间轴字幕脚本、或用户尚未确认的情况下直接开始编写 Manim 代码！
-1. 确定视频主题、受众与 **1 个核心 Aha! 顿悟点**。
-2. **设计前 2 秒动态钩子 (Hook)**：必须由动态几何冲突、反直觉悖论或正在形变的几何体开场，**严禁居中大标题淡入**！
-3. 使用 `templates/script_timeline_template.md` 编制逐幕时间轴表格，包含：时间戳预估、口播台词（下压英文斜体小字）、对应视觉画面与动态行为。
-4. **输出给用户审阅**：用户确认无误后方可进入后续环节。
+新建独立项目时可复制[三角形场景](examples/geometry/scene.py)和[计划](examples/geometry/plan.json)，在项目目录运行下面的命令，将路径改为实际技能位置。制作命令会自动加入模板搜索路径，独立调用 manim 时需自行把 templates 加入 PYTHONPATH。将 --quality 改为 h 可导出高清片。
 
-### 第 1.5 步：【强制询问】声音工程决策 (Audio Decision Gate)
-> 🎙️ **向用户发起明确提问**：
-- **询问内容**：“台词与脚本已确认。请问本视频是否需要生成真人质感 TTS 语音配音（本地 VoxCPM2 48kHz 沉稳男声 / 微软云扬播音级男声 / 晓晓知性女声）？是否混入优雅舒适的环境 BGM 衬底？还是保持纯净无声教学模式？”
-- **若选择人声配音**：声明 `ENABLE_VOICEOVER = True`，动画时长毫秒级锁死配音实际时长；
-- **【硬性红线】全片音色单一性**：无特殊多角色演绎需求，**全片所有分幕（Act 1 ~ Act N）必须严格使用完全相同的单一音色与引擎贯穿始终**，杜绝音色跳变与质感割裂！
-- **若选择纯净无声**：保持 `ENABLE_VOICEOVER = False`，调用 `self.read_pause(text)` 依据中文字数心理认知模型自适应留白。
+```text
+python /path/to/manim-video/scripts/produce.py scene.py:Slide --plan plan.json --engine silent --quality l --output out/slide.mp4 --strict
+```
 
-### 第 2 步：电影级动态分镜设计 (Director's Storyboard)
-1. 使用 `templates/storyboard_template.md` 细化分镜。
-2. 拆分为 **3 ~ 5 个独立分幕 (Scenes)**，每幕独立为一个 Scene 类。
-3. 遵循 **“不剪，变”** 原则：通过形变（Morphing）、推镜穿越（Zoom-through）或泛洪遮罩实现幕间转场，杜绝生硬硬切。
-4. 规划每部片至少 1 个**标志性镜头 (Signature Shot)**（如微观到宏观的尺度拉远 Scale Reveal）。
+1. 复制[讲解计划](templates/narration_plan.json)后按题目改写。每段使用唯一 id。text 用可直接读出的中文，caption 是可在屏幕上读完的短句，intent 说明观众要做什么，action 说明哪项证据发生变化。用 `python scripts/narration_check.py plan.json` 找到口号、运镜词、过长分句和过早揭晓的风险。复核建议时保留真正必要的重复。
+2. 继承 [ContinuousScene](templates/continuous_scene.py)，用 `PLAN = Path(__file__).with_name("plan.json")` 绑定脚本，construct 开头调用 `super().construct()`。按计划顺序使用 `with self.beat("move") as cue:`，用 cue.duration 给动作分配时间。若同一段录音先提问再回答，填写 answer 字幕，讲到答案时调用 `self.reveal_answer()`。前后两个节拍不自动清空图形。
+3. 按[声音试制](references/voice_direction.md)选择声音和试听方法。按[节奏与留白](references/pacing.md)安排停顿。pause_before、pause_after 为秒，speed 为播放倍率。语速微调不改变思考留白。真实录音更换后重做音轨和渲染。
+4. [制作命令](scripts/produce.py)依次检查文案、准备配音、渲染、混音、导出 SRT 与节拍 JSON、抽帧和质检。先用 l 预览，通过内容复核后换 h 导出 1080p60。检查通过后才替换交付文件。SRT 与画面中的字幕相同，交付时无需再次叠加。分步命令见[示例说明](examples/apex/README.md)。
 
-### 第 3 步：模块化 Manim 编码
-1. **媒介艺术主题选择**：
-   - 经典暗黑几何：`"3b1b_dark"`
-   - 剑桥学刊象牙米纸：`"claude_light"`
-   - 工程蓝图机械制图：`"blueprint"`
-   - 东方算经宣纸水墨：`"ink_wash"`
-   - 现代主义网格平面：`"swiss_modern"`
-   - 常春藤大学黑板粉笔：`"chalkboard"`
-2. **导演语法调用**：
-   - 公式认知留白：`self.read_pause("公式或台词")`；
-   - 顿悟前真静音蓄力：`self.real_silence(1.2)`（无声胜有声，纯净无杂音思考聚焦）。
-3. **安全视口与布局守卫**：
-   - 严格保留在视口内（$X \in [-6.0, 6.0]$，$Y \in [-3.2, 3.2]$）；
-   - 随时调用 `self.scan_collisions()` 检测元素碰撞重叠。
+声音选项如下。保持一条主讲音色，默认不加背景音乐。
 
-### 第 4 步：九宫格拼图看板通览自检 (Contact Sheet QA)
-> 📸 **汲取 Xiaoma-Studio 核心精髓：先看拼图再出片！**
-1. 无需整片反复重播，使用极速切片拼图脚本：
-   ```bash
-   # <SKILL_DIR> = 本 skill 的 base directory（加载时由 loader 告知的绝对路径）
-   python "<SKILL_DIR>/scripts/contact_sheet.py" --video out/preview.mp4 -n 9 -o out/contact_sheet.png
-   ```
-2. 一眼通览全片 9/12 宫格：检阅全片色彩一致性、文字视觉层级、公式是否贴边出界。
+- silent 按字幕长度安排阅读时间，答案从实际揭晓时刻单独计时，不需要音频。recordings 读取 --recordings 目录中的 id.wav。
+- local 使用 Windows SAPI 和 pywin32，可设 local_voice。edge 需要网络且会向在线服务发送台词，可设 edge_voice。不要将需离线的内容交给 edge 或旧版 auto。
+- voxcpm 使用本地模型，需要设置 VOXCPM_MODEL_DIR，可设置 VOXCPM_PYTHON 与 VOXCPM_DEVICE。在 voice 中描述说话场合和音色。先听首段，后续沿用它的语音和文字上下文，仍需实听音色和数学读法。
 
-### 第 5 步：工业级全自动体检 (Automated QA Audit)
-1. 运行 `qa.py` 自动化体检：
-   ```bash
-   # <SKILL_DIR> 同上
-   python "<SKILL_DIR>/scripts/qa.py" out/video.mp4
-   ```
-2. 自动化体检四道防线：
-   - **黑帧检测**：0 处未解释的渲染丢失黑帧；
-   - **卡死检测**：0 处超过 3 秒的无响应死帧；
-   - **响度审计**：集成响度严格保持在 **-14 LUFS**（容差 $\pm 2$ dB）；
-   - **规格审计**：标准 1080p 分辨率与稳定帧率。
+### 既有脚本与独立分幕
 
-### 第 6 步：高清母带导出与成片拼接 (Master & Stitch)
-1. 使用 `render_manager.py` 一键全量 1080p 导出并无损拼接。
-2. 调用 `AudioEngine.mix_scene_audio` 或 `AudioEngine.add_bgm_to_video(..., normalize_loudness=True)` 导出终极成片。
+- [场景基类](templates/base_scene.py)支持静态、移动相机和三维视图。中文用 make_text，公式用 make_math。分组后再上色，例如 `eq = self.make_math(["x", "+", "y"])` 和 `self.colorize_formula(eq, {"x": self.theme.primary})`。
+- [数学组件](templates/math_rigs.py)让图形与读数共用参数。重要状态主动调用 `self.scan_collisions()`，用[布局工具](templates/layout_guard.py)辅助检查。包围盒不能判断数学关系。按需查[动画范式](references/math_animation_patterns.md)、[配色](references/color_and_typography.md)和[排错](references/common_pitfalls.md)。
+- 旧式旁白开启 ENABLE_VOICEOVER，选定 TTS_ENGINE 后用 `with self.voiceover(text) as cue:`。运行[渲染管理器](scripts/render_manager.py)时加 --voiceover 表示每幕都必须有新时间轴，逐幕验证混音后拼接。无声片去掉此选项。仅拼接已有原始分幕用 --action stitch。单幕时间轴不能用来核对整部多幕成片。
 
----
+```text
+python scripts/render_manager.py --quality l --scenes intro.py:Intro proof.py:Proof --output preview.mp4
+python scripts/contact_sheet.py --video preview.mp4 -n 9 -o sheet.png
+python scripts/qa.py preview.mp4 --preview
+```
 
-9. **version: 2.4.0**
+在 CameraLesson 里，重点关系出现时用 `self.protect("高度 −1", minus_one_label)` 标记必须看见的刻度、单位或点。故意移出画面、替换或删除之前用 `self.release("高度 −1")`。优先标注具体数字，整组坐标轴的包围盒可能覆盖很多留白。详见[保护区间](references/camera.md)。
 
-## 🎬 十一大导演铁律 (Director's Rules)
+## 交付前
 
-1. **黄金前 2 秒必动**：前 2 秒必须有几何物件在运动/旋转/形变，杜绝“渐变底+居中标题淡入”开场。
-2. **不剪，变**：减少生硬切镜头，通过几何形变、摄像机穿越和遮罩流转衔接前后概念。
-3. **一底、一字、一强调色**：一个主底色、一个主字色、一个核心顿悟高光色，杜绝杂乱高饱和调色。
-4. **快动作，慢意义**：动画形变可以快（0.8~1.2s），但其数学内涵必须留够停顿时间（`read_pause`）供观众吸收。
-5. **顿悟前的真静音 (Real Silence)**：在关键证明最后一块拼上、或真相揭晓前，必须有一次彻底的静音留白（1~1.5s），纯净无杂音，让观众大脑完全聚焦思考。
-6. **标志性镜头 (Signature Shot)**：每部片必须规划一个让人拍案叫绝的镜头（一镜到底、超限拉伸、微观推镜）。
-7. **首尾呼应 (Closing Echo)**：最后一帧必须呼应第一帧抛出的几何对象或直觉悖论，形成认知闭环。
-8. **纯数学沉浸叙事（绝对禁止元技术台词）**：配音解说词与字幕严禁出现任何“摄影机、摄像机、推镜、拉远、横移”等破壁技术术语！运镜应是幕后无形的直觉引导工具，语言必须 100% 聚焦数学、物理与几何的内在诗意。
-9. **LaTeX 纯净原则**：`make_math` 严禁夹带中文字符（中文用 `make_text`，两者通过 `VGroup` 组合），防止 Windows LaTeX 编译器崩溃。
-10. **全程音色绝对统一原则 (Timbre Consistency Rule)**：无特殊情景对话或用户明确要求，**全片所有分幕（Act 1 ~ Act N）必须严格采用完全相同的单一音色与引擎贯穿始终**！严禁中途男女声跳变或不同引擎音质割裂，确保整部影片的纪录片叙事声场纯粹、恒定、沉稳。
-11. **数学求真原则（拒绝华而不实的抒情散文）**：严禁在解说词中使用“丈量旅程”、“命运羁绊”、“微观切线在连续流动”、“平滑连续的灵魂”等空洞、煽情、浮夸的辞藻！解说必须完全遵从 3Blue1Brown 的数学理性风格：使用直白、朴素、严密的数学语言，紧扣定义假设、差商代数含义、切线几何倾角与逻辑推导必然性。以数学逻辑的纯粹力量打动人，拒绝虚浮煽情。
+需要检查运镜或字幕落点时，给 produce.py 加 --review，或单独运行[复审工具](scripts/director_review.py)。把生成的 .review.html 与同名 MP4 放在同一目录。按缩略图定位，回放每次提问、运镜和揭晓。镜头停下不足 0.30 秒就揭晓会提示复看，数值可用 --settle 调整。没有标注时不会生成页面。
 
----
+~~~shell
+python scripts/director_review.py out/SineCamera.mp4 --plan examples/sine/plan.json
+~~~
 
-## 🛠️ 工具箱资源索引
+字幕位置固定仍可能遮住刻度。对照运动前后，确认负号、单位、角标和横轴文字可读。跟拍时若高度是要比较的量，尽量保持水平基线稳定，优先只跟随横坐标。复审工具按镜头计划抽样，不检查每个像素。修改后使用同一批次的成片和节拍报告重新生成页面。
 
-- **基类与艺术媒介库 (10大美学主题、电影级运镜、真静音与认知停顿)**：[base_scene.py](templates/base_scene.py)
-- **声学引擎与配音混流压制 (本地离线 TTS/SAPI, Edge-TTS 神经网络解说, ACE-Step 基础音乐模型调度, -14 LUFS 响度标准化)**：[audio_engine.py](templates/audio_engine.py)
-  - **本地离线 TTS**：支持设置 `TTS_ENGINE = "local"`，利用本地 Windows 原生 SAPI 5 毫秒级生成离线解说音频，零外网依赖；
-  - **ACE-Step 音乐模型**：封装 `ACEStepMusic` 调度器，支持通过 `POST /release_task` 对接官方本地扩散模型服务，提供专用学术纪录片氛围 Prompt，并内置离线优雅和声伴奏无缝降级。
-- **拼图看板生成器 (Contact Sheet 一眼通览全片)**：[contact_sheet.py](scripts/contact_sheet.py)
-- **成片自动化体检器 (QA: 黑帧/冻结/-14 LUFS 响度质检)**：[qa.py](scripts/qa.py)
-- **毫秒级单帧切片质检工具**：[fast_inspector.py](scripts/fast_inspector.py)
-- **导演动态分镜模版 (含三层声学表与导演自查清单)**：[storyboard_template.md](templates/storyboard_template.md)
-- **时间轴与字幕审核模版**：[script_timeline_template.md](templates/script_timeline_template.md)
-- **批量渲染与拼接管理器**：[render_manager.py](scripts/render_manager.py)
-- **交互式 Web 故事板看板生成器**：[storyboard_generator.py](scripts/storyboard_generator.py)
-- **排版碰撞与视口边界守卫**：[layout_guard.py](templates/layout_guard.py)
-- **高阶数学装置与 3D 曲面库**：[math_rigs.py](templates/math_rigs.py)
-- **极简电影级着色与光效引擎**：[visual_fx.py](templates/visual_fx.py)
+执行[内容复审](references/anti_ai_review.md)。静音看图、闭眼听声、对照看关键时刻，尤其复查提问与回答之间的留白、坐标变换和公式读法。改过的地方重渲染并复查。不要把自动检查结果写成自然度评分。
+
+[技术检查](scripts/qa.py)默认要求短边至少 1080 像素、平均帧率至少 23.9 fps。其他规格用 --preview 并单独核对。黑屏、损坏、缺少必需音轨和时间轴错误会返回非零状态。疑似冻结、响度偏离 −14 ± 2 LUFS 等提示复核，--strict 会将警告视为失败。交付时附上视频、可编辑文件和未核实项。

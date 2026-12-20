@@ -3,7 +3,7 @@ Scene 03 (极简纯净 3b1b 风格): 康托尔与无穷的深渊
 纯净数字序列排版，一一对应发光箭头，分阶段彻底清场，杜绝杂乱。
 """
 from manim import *
-from theme_config import BaseMathScene, MathTheme
+from theme_config import BaseMathScene
 
 class Scene03Cantor(BaseMathScene):
     def construct(self):
@@ -13,7 +13,7 @@ class Scene03Cantor(BaseMathScene):
         self.set_caption("直觉告诉你：偶数只有自然数的一半！但无限的世界里，部分竟然等于整体？！")
         
         # 1. 康托尔名言纯文本 (居中留白，无底框)
-        quote = self.make_text("“数学的本质，在于它的绝对自由。” —— 康托尔", font_size=24, color=MathTheme.TEXT_MUTED)
+        quote = self.make_text("“数学的本质，在于它的绝对自由。” —— 康托尔", font_size=24, color=self.theme.text_muted)
         quote.shift(UP * 1.5)
         self.play(FadeIn(quote, shift=DOWN * 0.2), run_time=1.0)
         self.pause(1.2)
@@ -24,8 +24,8 @@ class Scene03Cantor(BaseMathScene):
         y_top = 0.5
         y_bot = -1.0
         
-        lbl_nat = MathTex(r"\mathbb{N}:", font_size=38, color=MathTheme.BLUE).move_to(LEFT * 5.0 + UP * y_top)
-        lbl_even = MathTex(r"2\mathbb{N}:", font_size=38, color=MathTheme.ORANGE).move_to(LEFT * 5.0 + UP * y_bot)
+        lbl_nat = MathTex(r"\mathbb{N}:", font_size=38, color=self.theme.primary).move_to(LEFT * 5.0 + UP * y_top)
+        lbl_even = MathTex(r"2\mathbb{N}:", font_size=38, color=self.theme.secondary).move_to(LEFT * 5.0 + UP * y_bot)
         
         nums_n = [1, 2, 3, 4, 5]
         nums_e = [2, 4, 6, 8, 10]
@@ -36,23 +36,23 @@ class Scene03Cantor(BaseMathScene):
         
         for i in range(5):
             x = -3.4 + i * 1.5
-            tn = MathTex(str(nums_n[i]), font_size=38, color=MathTheme.TEXT_MAIN).move_to(RIGHT * x + UP * y_top)
-            te = MathTex(str(nums_e[i]), font_size=38, color=MathTheme.TEXT_MAIN).move_to(RIGHT * x + UP * y_bot)
+            tn = MathTex(str(nums_n[i]), font_size=38, color=self.theme.text_main).move_to(RIGHT * x + UP * y_top)
+            te = MathTex(str(nums_e[i]), font_size=38, color=self.theme.text_main).move_to(RIGHT * x + UP * y_bot)
             arr = DoubleArrow(
                 start=RIGHT * x + UP * (y_top - 0.35),
                 end=RIGHT * x + UP * (y_bot + 0.35),
-                color=MathTheme.GREEN, stroke_width=2.5, tip_length=0.15
+                color=self.theme.success, stroke_width=2.5, tip_length=0.15
             )
             m_nat.append(tn)
             m_even.append(te)
             arrows.append(arr)
             
-        dots_nat = MathTex(r"\dots \ n", font_size=34, color=MathTheme.TEXT_MUTED).move_to(RIGHT * 4.3 + UP * y_top)
-        dots_even = MathTex(r"\dots \ 2n", font_size=34, color=MathTheme.TEXT_MUTED).move_to(RIGHT * 4.3 + UP * y_bot)
+        dots_nat = MathTex(r"\dots \ n", font_size=34, color=self.theme.text_muted).move_to(RIGHT * 4.3 + UP * y_top)
+        dots_even = MathTex(r"\dots \ 2n", font_size=34, color=self.theme.text_muted).move_to(RIGHT * 4.3 + UP * y_bot)
         dots_arr = DoubleArrow(
             start=RIGHT * 4.3 + UP * (y_top - 0.35),
             end=RIGHT * 4.3 + UP * (y_bot + 0.35),
-            color=MathTheme.GREEN, stroke_width=2.5, tip_length=0.15
+            color=self.theme.success, stroke_width=2.5, tip_length=0.15
         )
         
         self.play(FadeIn(lbl_nat), *[Write(m) for m in m_nat], Write(dots_nat), run_time=1.0)
@@ -62,8 +62,8 @@ class Scene03Cantor(BaseMathScene):
         for i in range(5):
             self.play(
                 GrowArrow(arrows[i]),
-                m_nat[i].animate.set_color(MathTheme.GREEN),
-                m_even[i].animate.set_color(MathTheme.GREEN),
+                m_nat[i].animate.set_color(self.theme.success),
+                m_even[i].animate.set_color(self.theme.success),
                 run_time=0.25
             )
         self.play(GrowArrow(dots_arr), run_time=0.3)
@@ -81,12 +81,12 @@ class Scene03Cantor(BaseMathScene):
         )
         
         # 屏幕中心大字高光展示，周围大片留白
-        f_aleph = MathTex(r"|\mathbb{N}| \ = \ |2\mathbb{N}| \ = \ \aleph_0", font_size=52, color=MathTheme.YELLOW)
-        desc_aleph = self.make_text("(无穷也分阶梯：实数的无穷比自然数庞大得多！)", font_size=20, color=MathTheme.TEXT_MUTED)
+        f_aleph = MathTex(r"|\mathbb{N}| \ = \ |2\mathbb{N}| \ = \ \aleph_0", font_size=52, color=self.theme.accent)
+        desc_aleph = self.make_text("(无穷也分阶梯：实数的无穷比自然数庞大得多！)", font_size=20, color=self.theme.text_muted)
         aleph_group = VGroup(f_aleph, desc_aleph).arrange(DOWN, buff=0.3).shift(DOWN * 0.2)
         
         self.play(Write(f_aleph), FadeIn(desc_aleph), run_time=1.2)
-        self.focus_on(f_aleph, color=MathTheme.YELLOW, scale_factor=1.15)
+        self.focus_on(f_aleph, color=self.theme.accent, scale_factor=1.15)
         self.pause(2.0)
         
         # 清除过渡

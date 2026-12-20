@@ -24,8 +24,8 @@ if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
 
 PROJECT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = PROJECT_DIR.parent.parent
-SKILL_TEMPLATES = REPO_ROOT / "skills" / "manim-video" / "templates"
-SKILL_SCRIPTS = REPO_ROOT / "skills" / "manim-video" / "scripts"
+SKILL_TEMPLATES = REPO_ROOT / "templates"
+SKILL_SCRIPTS = REPO_ROOT / "scripts"
 
 sys.path.insert(0, str(SKILL_TEMPLATES))
 sys.path.insert(0, str(SKILL_SCRIPTS))
@@ -60,7 +60,7 @@ def main():
         SCENE_NAME,
         "--media_dir", str(raw_render_dir)
     ]
-    res_render = subprocess.run(cmd_render, cwd=str(REPO_ROOT), capture_output=True, text=True, errors="replace")
+    res_render = subprocess.run(cmd_render, cwd=str(OUTPUT_DIR), capture_output=True, text=True, errors="replace")
     if res_render.returncode != 0:
         print(f"[Error] 场景渲染失败:\n{res_render.stderr}")
         sys.exit(1)
@@ -73,17 +73,18 @@ def main():
     print(f"  ✅ 画面渲染成功: {raw_video.name} ({raw_video.stat().st_size / 1024:.1f} KB)")
 
     # 2. 读取时间轴并混入 VoxCPM 本地离线配音
-    print(f"\n🎙️ [步骤 2/4] 混入 VoxCPM2 48kHz 离线播音解说音频...")
-    timeline_file = REPO_ROOT / "media" / "audio_sync" / f"{SCENE_NAME}_timeline.json"
+    print(f"\n🎙️ [步骤 2/4] 混入场景解说音频...")
+    timeline_file = OUTPUT_DIR / "media" / "audio_sync" / f"{SCENE_NAME}_timeline.json"
     audio_with_offsets = []
     if timeline_file.exists():
         with open(timeline_file, "r", encoding="utf-8") as f:
             meta = json.load(f)
         for a_path, offset in meta.get("voiceovers", []):
-            audio_with_offsets.append((a_path, float(offset)))
+            audio_with_offsets.append((OUTPUT_DIR / a_path, float(offset)))
 
     voiced_scene = temp_dir / f"{SCENE_NAME}_voiced.mp4"
-    AudioEngine.mix_scene_audio(raw_video, audio_with_offsets, voiced_scene)
+    if not audio_with_offsets or not AudioEngine.mix_scene_audio(raw_video, audio_with_offsets, voiced_scene):
+        raise SystemExit("语音时间轴缺失或混音失败")
     print(f"  ✅ 沉稳男声配音混流完成: {voiced_scene.name}")
 
     # 3. 压制 3b1b 标志性灵动马林巴 / 钢琴节奏 BGM (-14 LUFS 标准化)
@@ -96,7 +97,7 @@ def main():
     )
 
     final_master_video = OUTPUT_DIR / "3b1b_lagrange_demo_1080p.mp4"
-    AudioEngine.add_bgm_to_video(
+    success = AudioEngine.add_bgm_to_video(
         video_path=voiced_scene,
         bgm_path=bgm_path,
         output_path=final_master_video,
@@ -105,6 +106,8 @@ def main():
         normalize_loudness=True,
         target_lufs=-14.0
     )
+    if not success:
+        raise SystemExit("背景音乐混流失败")
     print(f"  🏆 3b1b 最终母带压制完成: {final_master_video.name} ({final_master_video.stat().st_size / (1024*1024):.2f} MB)")
 
     # 4. 生成 12 宫格看板与 QA 自动化体检
@@ -115,14 +118,14 @@ def main():
         output_image_path=contact_sheet_png,
         num_frames=12,
         grid_cols=4,
-        header_title="3BLUE1BROWN VISUAL AESTHETIC DEMO // DYNAMIC GEOMETRY & COLOR SYNCHRONICITY"
+        sheet_title="3BLUE1BROWN VISUAL AESTHETIC DEMO // DYNAMIC GEOMETRY & COLOR SYNCHRONICITY"
     )
     print(f"  ✅ 12 宫格故事板看板已生成: {contact_sheet_png.name}")
 
     print("\n🩺 [成片健康体检报告 (QA)]:")
-    audit_passed = audit_video(final_master_video, max_freeze_sec=3.0, target_lufs=-14.0)
-    if audit_passed:
-        print("  ✅ 视频全项指标审计通过，符合专业发布标准！")
+    audit_passed = audit_video(final_master_video, timeline=timeline_file)
+    if not audit_passed:
+        raise SystemExit("技术检查失败")
 
     print("\n" + "=" * 75)
     print("🎉 [3b1b 纯正风格示范片制作完成!]")

@@ -12,11 +12,12 @@ scene_3b1b.py: 3Blue1Brown 标志性视觉美学示范场景
 8. 零破壁解说词，纯数学沉浸
 """
 import sys
+import os
 import numpy as np
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-SKILL_TEMPLATES = REPO_ROOT / "skills" / "manim-video" / "templates"
+SKILL_TEMPLATES = REPO_ROOT / "templates"
 sys.path.insert(0, str(SKILL_TEMPLATES))
 
 from manim import *
@@ -36,8 +37,11 @@ COLOR_FOCUS = "#FBBF24"       # 金黄高光
 class Scene3B1BLagrangeDemo(MovingCameraMathScene):
     DEFAULT_THEME = "3b1b_dark"
     ENABLE_VOICEOVER = True
-    TTS_ENGINE = "voxcpm"
+    TTS_ENGINE = os.getenv("MATHVIDEO_TTS", "voxcpm")
     VOICE_NAME = "zh-CN-YunyangNeural-Style (专业新闻纪录片男播音员，三十多岁，字正腔圆，沉稳大气)"
+
+    if TTS_ENGINE != "voxcpm":
+        VOICE_NAME = os.getenv("MATHVIDEO_VOICE", "kangkang" if TTS_ENGINE == "local" else "zh-CN-YunxiNeural")
 
     def construct(self):
         super().construct()

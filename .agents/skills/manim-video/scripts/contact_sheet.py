@@ -111,7 +111,8 @@ def create_contact_sheet(frame_data_or_video=None, output_path="out/contact_shee
     rows = math.ceil(total_frames / cols)
 
     # 规范单格缩放尺寸 (以 16:9 计算，单格宽 540，高 304)
-    cell_w, cell_h = 540, 304
+    cell_w, cell_h = 540, 332
+    bar_h = 28
     margin = 16
     header_h = 68
 
@@ -129,7 +130,7 @@ def create_contact_sheet(frame_data_or_video=None, output_path="out/contact_shee
     draw = ImageDraw.Draw(canvas)
 
     # 绘制顶部标题栏
-    title_text = f"🎬 {sheet_title} | Total Frames: {total_frames} ({cols}x{rows})"
+    title_text = f"{sheet_title} | Total Frames: {total_frames} ({cols}x{rows})"
     draw.text((margin, 20), title_text, fill=text_color)
     subtitle = "Review: 1.Visual Consistency  2.Information Hierarchy  3.No Overlaps  4.Color Contrast"
     draw.text((margin, 44), subtitle, fill=(136, 146, 176))
@@ -146,14 +147,13 @@ def create_contact_sheet(frame_data_or_video=None, output_path="out/contact_shee
 
         try:
             with Image.open(img_path) as im:
-                thumb = im.convert("RGBA").resize((cell_w, cell_h), Image.Resampling.LANCZOS)
+                thumb = im.convert("RGBA").resize((cell_w, cell_h - bar_h), Image.Resampling.LANCZOS)
                 canvas.paste(thumb, (x, y))
         except Exception as e:
             # 占位底色
             draw.rectangle([x, y, x + cell_w, y + cell_h], fill=card_bg)
 
-        # 绘制底部信息条 (半透明遮罩)
-        bar_h = 28
+        # 时间条放在图片下方，保留完整字幕
         bar_overlay = Image.new("RGBA", (cell_w, bar_h), (10, 12, 15, 210))
         canvas.paste(bar_overlay, (x, y + cell_h - bar_h), bar_overlay)
 

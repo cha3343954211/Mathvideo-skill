@@ -3,6 +3,7 @@ audio_engine.py: 声音设计与语音合成引擎
 为 Manim 提供零成本、高品质的 edge-tts 神经网络人声合成、精确时长探测与音画混流压制。
 支持本地 Hash 缓存、BGM 背景氛围衬底混音与自动音量闪避。
 """
+import math
 import os
 import sys
 import re
@@ -42,17 +43,18 @@ class AudioEngine:
 
     @classmethod
     def get_audio_duration(cls, audio_path):
-        """使用 ffmpeg 探测音频精确时长 (秒)"""
-        ffmpeg_exe = get_ffmpeg()
-        cmd = [ffmpeg_exe, "-i", str(audio_path)]
-        res = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
-        match = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", res.stderr)
-        if match:
-            hours, mins, secs = match.groups()
-            return int(hours) * 3600 + int(mins) * 60 + float(secs)
-        return 2.5  # 兜底默认值
+        """无法读取音频时明确报错，避免把虚构的时长写入时间轴。"""
+        result = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0",
+                                 "-show_entries", "stream=duration", "-of", "json",
+                                 str(Path(audio_path).resolve())], capture_output=True, check=True)
+        tracks = json.loads(result.stdout)["streams"]
+        if not tracks:
+            raise ValueError(f"缺少音轨：{audio_path}")
+        seconds = float(tracks[0]["duration"])
+        if not math.isfinite(seconds) or seconds <= 0:
+            raise ValueError(f"无效语音时长：{audio_path}")
+        return seconds
 
-    @classmethod
     @classmethod
     def generate_speech_local(cls, text, cache_dir=None, rate=-1, voice="kangkang"):
         """
@@ -82,7 +84,7 @@ class AudioEngine:
             tokens = cat.EnumerateTokens()
             for t in tokens:
                 desc = t.GetDescription().lower()
-                if ("kangkang" in desc or "male" in desc) and "kangkang" in voice_tag:
+                if "kangkang" in desc and "kangkang" in voice_tag:
                     selected_token = t
                     break
                 elif "huihui" in desc and "huihui" in voice_tag:
@@ -115,21 +117,15 @@ class AudioEngine:
         """
         调用本地 VoxCPM2 离线神经语音大模型 (Intel Arc B580 硬件加速)
         - 采样率 48kHz 超高保真、连续扩散声学生成
-        - 默认音色：(四十岁上下的男性，嗓音低沉浑厚，气息沉稳，数学纪录片旁白)
+        - 默认采用自然讲解语气
         """
         c_dir = Path(cache_dir or cls.CACHE_DIR)
         c_dir.mkdir(parents=True, exist_ok=True)
-        # 针对类似微软云扬播音级音色设计
-        if not voice_design or "yunyang" in str(voice_design).lower() or "云扬" in str(voice_design):
-            v_design = "(专业新闻纪录片男播音员，三十多岁成熟男性，普通话一级甲等，字正腔圆，嗓音浑厚沉稳大气，富有磁性与共鸣，解说从容，央视大型纪录片解说腔)"
-        else:
-            v_design = voice_design
-
-        skill_root = Path(__file__).resolve().parent.parent.parent.parent
-        ref_candidate = skill_root / "media" / "yunyang_ref.wav"
-
-        ref_tag = "_cloned" if ref_candidate.exists() else ""
-        hash_key = hashlib.md5(f"voxcpm_{v_design}_{text}{ref_tag}".encode("utf-8")).hexdigest()
+        # 不自动读取外部参考声音。未指定声音设计时用自然讲解语气。
+        v_design = voice_design or ""
+        if not v_design or "Neural" in v_design:
+            v_design = "(普通话，语气自然放松，像坐在同一张桌边给一个学生讲题)"
+        hash_key = hashlib.sha256(f"voxcpm_{v_design}_{text}".encode("utf-8")).hexdigest()
         out_file = c_dir / f"{hash_key}.wav"
 
         if out_file.exists() and out_file.stat().st_size > 0:
@@ -137,10 +133,9 @@ class AudioEngine:
             return out_file, dur
 
         worker_script = Path(__file__).resolve().parent.parent / "scripts" / "voxcpm_batch.py"
-        venv_py = r"D:\AIworks\TTS\.venv311\Scripts\python.exe"
-        if not Path(venv_py).exists():
-            print(f"[AudioEngine] 警告: 未找到本地 VoxCPM 环境 ({venv_py})，降级为 local SAPI")
-            return cls.generate_speech_local(text, cache_dir=cache_dir)
+        venv_py = os.environ.get("VOXCPM_PYTHON") or sys.executable
+        if not os.environ.get("VOXCPM_MODEL_DIR"):
+            raise RuntimeError("请配置 VOXCPM_MODEL_DIR，或显式选择 local 使用 Windows SAPI")
 
         temp_in = c_dir / f"req_{hash_key}.json"
         temp_out = c_dir / f"res_{hash_key}.json"
@@ -154,24 +149,15 @@ class AudioEngine:
             "--out_dir", str(c_dir),
             "--voice_design", v_design
         ]
-        if ref_candidate.exists():
-            cmd.extend(["--ref_wav", str(ref_candidate.resolve())])
 
-        res = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
         try:
+            subprocess.run(cmd, check=True)
+            meta = json.loads(temp_out.read_text(encoding="utf-8"))
+            result = Path(meta[hash_key][0])
+            return result, cls.get_audio_duration(result)
+        finally:
             temp_in.unlink(missing_ok=True)
-            if temp_out.exists():
-                with open(temp_out, "r", encoding="utf-8") as f:
-                    meta = json.load(f)
-                temp_out.unlink(missing_ok=True)
-                if hash_key in meta:
-                    p, d = meta[hash_key]
-                    return Path(p), float(d)
-        except Exception:
-            pass
-
-        dur = cls.get_audio_duration(out_file)
-        return out_file, dur
+            temp_out.unlink(missing_ok=True)
 
     @classmethod
     def generate_speech(cls, text, voice=None, cache_dir=None, engine="auto"):
@@ -179,14 +165,17 @@ class AudioEngine:
         合成语音并返回 (audio_path, duration)
         engine 可选:
           - "voxcpm": 本地 VoxCPM2 离线神经语音大模型 (Intel Arc B580 显卡加速，48kHz 播音级沉稳男声)
-          - "auto": 优先尝试 edge-tts 在线高质量，断网时自动无缝降级为本地 VoxCPM / SAPI
+          - "auto": 优先尝试 edge-tts 在线高质量，失败后尝试 Windows SAPI
           - "local": 纯本地 Windows SAPI / OneCore 离线引擎
           - "edge": 微软神经网络语音合成 (需网络连接)
         """
         if engine == "voxcpm":
             return cls.generate_speech_voxcpm(text, cache_dir=cache_dir, voice_design=voice)
         elif engine == "local":
-            return cls.generate_speech_local(text, cache_dir=cache_dir)
+            local_voice = voice if isinstance(voice, int) or voice in ("kangkang", "huihui") else "kangkang"
+            return cls.generate_speech_local(text, cache_dir=cache_dir, voice=local_voice)
+        elif engine not in ("edge", "auto"):
+            raise ValueError(f"未知配音引擎：{engine}")
 
         c_dir = Path(cache_dir or cls.CACHE_DIR)
         c_dir.mkdir(parents=True, exist_ok=True)
@@ -228,6 +217,8 @@ class AudioEngine:
         out_p.parent.mkdir(parents=True, exist_ok=True)
 
         if not audio_files_with_offsets:
+            if bgm_path:
+                return cls.add_bgm_to_video(v_path, bgm_path, out_p, bgm_volume)
             # 纯视频复制
             import shutil
             shutil.copyfile(v_path, out_p)
@@ -239,7 +230,9 @@ class AudioEngine:
         for a_file, start_t in audio_files_with_offsets:
             a_p = Path(a_file).resolve()
             dur = cls.get_audio_duration(a_p)
-            safe_start = max(float(start_t), last_end_time + 0.05)
+            safe_start = float(start_t)
+            if not math.isfinite(safe_start) or safe_start < 0 or safe_start < last_end_time - 0.02:
+                raise ValueError(f"配音时间轴重叠或起点无效：{start_t}")
             sanitized_audio.append((a_p, safe_start))
             last_end_time = safe_start + dur
 
@@ -255,10 +248,12 @@ class AudioEngine:
             filter_parts.append(f"[{idx+1}:a]adelay={delay_ms}|{delay_ms}[a{idx+1}]")
 
         concat_labels = "".join([f"[a{i+1}]" for i in range(mix_inputs)])
-        filter_parts.append(f"{concat_labels}amix=inputs={mix_inputs}:normalize=0[voice]")
+        # 保留句间轻重，只对较响的峰值做轻度压缩，给成片响度调整留出余量。
+        filter_parts.append(f"{concat_labels}amix=inputs={mix_inputs}:normalize=0,"
+                            "acompressor=threshold=0.065:ratio=2.8:attack=1:release=95:detection=peak[voice]")
 
         # 如果有 BGM
-        if bgm_path and Path(bgm_path).exists():
+        if bgm_path:
             bgm_idx = mix_inputs + 1
             inputs.extend(["-i", str(Path(bgm_path).resolve())])
             filter_parts.append(f"[{bgm_idx}:a]volume={bgm_volume}[bgm]")
@@ -279,7 +274,7 @@ class AudioEngine:
             "-map", final_map_audio,
             "-c:v", "copy",
             "-c:a", "aac",
-            "-b:a", "192k",
+            "-ar", "48000", "-b:a", "192k",
             str(out_p)
         ]
 
@@ -309,31 +304,23 @@ class AudioEngine:
             print(f"[Error] 视频或 BGM 文件不存在: {v_path} / {b_path}")
             return False
 
-        # 探测视频真实时长
-        cmd_probe = [ffmpeg_exe, "-i", str(v_path)]
-        res_probe = subprocess.run(cmd_probe, capture_output=True, text=True, errors="replace")
-        match = re.search(r"Duration:\s*(\d+):(\d+):(\d+\.\d+)", res_probe.stderr)
-        v_duration = 10.0
-        if match:
-            h, m, s = match.groups()
-            v_duration = int(h) * 3600 + int(m) * 60 + float(s)
-
-        # 检查原视频是否自带音轨
-        has_orig_audio = "Audio:" in res_probe.stderr
+        result = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json",
+                                 str(v_path)], capture_output=True, check=True)
+        streams = json.loads(result.stdout)["streams"]
+        v_duration = float(next(t for t in streams if t["codec_type"] == "video")["duration"])
+        has_orig_audio = any(t["codec_type"] == "audio" for t in streams)
+        fade_out_sec = min(fade_out_sec, v_duration)
         fade_start = max(0.0, v_duration - fade_out_sec)
 
         # BGM 过滤器：音量微调 + 结尾平滑淡出
-        bgm_filter = f"[1:a]volume={bgm_volume},afade=t=out:st={fade_start:.2f}:d={fade_out_sec:.2f}[bgm]"
-
-        norm_filter = f",loudnorm=I={target_lufs}:LRA=11:TP=-1.5" if normalize_loudness else ""
+        bgm_filter = (f"[1:a]atrim=duration={v_duration},volume={bgm_volume},"
+                      f"afade=t=out:st={fade_start:.4f}:d={fade_out_sec:.4f}")
         if has_orig_audio:
-            # 双轨混合：保留原声 + BGM 混流
-            filter_complex = f"{bgm_filter};[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=2{norm_filter}[aout]"
-            final_map = "[aout]"
-        else:
-            # 纯画面添加 BGM
-            filter_complex = f"{bgm_filter}{norm_filter}[bgm_norm]" if normalize_loudness else bgm_filter
-            final_map = "[bgm_norm]" if normalize_loudness else "[bgm]"
+            bgm_filter += "[bgm];[0:a][bgm]amix=inputs=2:duration=longest:normalize=0"
+        if normalize_loudness:
+            bgm_filter += f",loudnorm=I={target_lufs}:LRA=11:TP=-1.5"
+        filter_complex = f"{bgm_filter},atrim=duration={v_duration}[aout]"
+        final_map = "[aout]"
 
         cmd = [
             ffmpeg_exe, "-y",
@@ -345,8 +332,7 @@ class AudioEngine:
             "-map", final_map,
             "-c:v", "copy",
             "-c:a", "aac",
-            "-b:a", "192k",
-            "-shortest",
+            "-ar", "48000", "-b:a", "192k",
             str(out_p)
         ]
 
@@ -369,7 +355,7 @@ class ACEStepMusic:
     """
 
     DEFAULT_API_URL = "http://127.0.0.1:8000"
-    DEFAULT_MUSIC_DIR = Path("assets/music")
+    DEFAULT_MUSIC_DIR = Path(__file__).resolve().parents[1] / "assets/music"
 
     # 专为数学动画定制的 ACE-Step 风格提示词模板
     PROMPTS = {

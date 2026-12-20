@@ -1,153 +1,164 @@
-"""
-render_manager.py: Manim 场景批量渲染与视频无损拼接工具
-支持快速低清预览 (-ql)、高清全量渲染 (-qh) 以及一键将各幕合成为完整视频。
-"""
-import os
-import sys
+"""Render every requested scene and concatenate only verified, compatible streams."""
 import argparse
-import subprocess
-import glob
+import os
+import json
 from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
-# 确保控制台支持 UTF-8
-if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-        sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+if __package__:
+    from .media_probe import duration, probe, stream, video_spec
+else:
+    from media_probe import duration, probe, stream, video_spec
 
-def get_manim_cmd():
-    """获取可用的 manim 执行命令"""
-    # 优先检查 python -m manim
-    return [sys.executable, "-m", "manim"]
+QUALITY = {"l": (854, 480, 15), "m": (1280, 720, 30),
+           "h": (1920, 1080, 60), "k": (3840, 2160, 60)}
 
-def get_ffmpeg_cmd():
-    """获取 ffmpeg 命令"""
-    # 优先检查系统 PATH
-    import shutil
-    p = shutil.which("ffmpeg")
-    if p:
-        return p
-    # 常见 winget 路径
-    winget_glob = glob.glob(r"C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\*ffmpeg*\**\bin\ffmpeg.exe", recursive=True)
-    if winget_glob:
-        return winget_glob[0]
-    return "ffmpeg"
+
+def scene_arg(value):
+    script, sep, name = value.rpartition(":")
+    if not sep or not script.lower().endswith(".py") or not name.isidentifier():
+        raise argparse.ArgumentTypeError(f"请使用 script.py:SceneName，收到 {value}")
+    return Path(script), name
+
+
+def scene_output(script, name, quality):
+    _, height, fps = QUALITY[quality]
+    return Path("media/videos") / script.stem / f"{height}p{fps}" / f"{name}.mp4"
+
 
 def render_scene(script_path, scene_name, quality="l", preview=False):
-    """
-    渲染指定脚本中的场景
-    quality: 'l' (480p), 'm' (720p), 'h' (1080p), 'k' (4K)
-    """
-    cmd = get_manim_cmd() + ["render", script_path, scene_name, f"-q{quality}"]
+    cmd = [sys.executable, "-m", "manim", "render", f"-q{quality}"]
+    # 缓存命中的动画按原始时长快进，未命中的按帧取整。混用会累积口播偏移。
+    if os.environ.get("MATHVIDEO_TRACK") or os.environ.get("MATHVIDEO_TIMED") == "1":
+        cmd.append("--disable_caching")
     if preview:
         cmd.append("-p")
-    
-    print(f"\n[🚀 渲染开始] 文件: {script_path} | 场景: {scene_name} | 画质: {quality}")
-    print(f"执行命令: {' '.join(cmd)}")
-    
-    res = subprocess.run(cmd)
-    if res.returncode != 0:
-        print(f"[❌ 渲染失败] 场景 {scene_name} 退出代码: {res.returncode}")
-        return False
-    print(f"[✅ 渲染成功] 场景: {scene_name}")
+    return subprocess.run([*cmd, str(script_path), scene_name]).returncode == 0
+
+
+def signature(info):
+    video, audio = stream(info, "video"), stream(info, "audio")
+    return (tuple(video[k] for k in ("codec_name", "pix_fmt", "width", "height", "time_base")),
+            tuple(audio[k] for k in ("codec_name", "sample_rate", "channels")) if audio else None)
+
+
+def verify_clip(path, quality=None):
+    data = probe(path)
+    width, height, fps = video_spec(data)
+    duration(data)
+    if quality:
+        w, h, target = QUALITY[quality]
+        if (w, h) != (width, height) or abs(fps - target) > 0.1:
+            raise ValueError(f"{path} 实际为 {width}×{height} {fps:.2f} fps，预期 {w}×{h} {target} fps")
+    return data
+
+
+def stitch_videos(video_list, output_file, quality=None):
+    paths = [Path(v).resolve() for v in video_list]
+    output = Path(output_file).resolve()
+    if not paths or output in paths:
+        raise ValueError("缺少分幕或输出文件与输入文件相同")
+    clips = [verify_clip(p, quality) for p in paths]
+    for path, data in zip(paths, clips):
+        if (signature(data) != signature(clips[0])
+                or abs(video_spec(data)[2] - video_spec(clips[0])[2]) > 0.1):
+            raise ValueError(f"视频或音轨规格不一致，无法直接拼接：{path}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as temp:
+        listing = Path(temp) / "inputs.txt"
+        lines = []
+        for path in paths:
+            escaped = path.as_posix().replace("'", "'\\''")
+            lines.append(f"file '{escaped}'\n")
+        listing.write_text("".join(lines), encoding="utf-8")
+        staged = Path(temp) / "joined.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-f", "concat", "-safe", "0",
+                        "-i", str(listing), "-c", "copy", "-movflags", "+faststart", str(staged)],
+                       check=True)
+        result = verify_clip(staged, quality)
+        expected = sum(duration(clip) for clip in clips)
+        if abs(duration(result) - expected) > max(0.1, 0.04 * len(clips)):
+            raise ValueError("拼接后的时长与分幕总时长不符")
+        staged.replace(output)
+    print(f"已拼接 {len(paths)} 幕，时长 {duration(result):.2f} 秒，输出 {output}")
     return True
 
-def stitch_videos(video_list, output_file):
-    """使用 ffmpeg concat 模式无损拼接多个 mp4 视频"""
-    ffmpeg = get_ffmpeg_cmd()
-    temp_list_file = "concat_list.tmp.txt"
-    
-    with open(temp_list_file, "w", encoding="utf-8") as f:
-        for v in video_list:
-            abs_path = os.path.abspath(v).replace("\\", "/")
-            f.write(f"file '{abs_path}'\n")
-            
-    print(f"\n[🎬 开始拼接视频] 包含 {len(video_list)} 个分幕，目标输出: {output_file}")
-    
-    concat_cmd = [
-        ffmpeg, "-y",
-        "-f", "concat",
-        "-safe", "0",
-        "-i", temp_list_file,
-        "-c", "copy",
-        output_file
-    ]
-    
-    res = subprocess.run(concat_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
-    
-    if os.path.exists(temp_list_file):
-        os.remove(temp_list_file)
-        
-    if res.returncode == 0 and os.path.exists(output_file):
-        size_mb = os.path.getsize(output_file) / (1024 * 1024)
-        print(f"[🎉 拼接完成] 完整视频已生成: {output_file} ({size_mb:.2f} MB)")
-        return True
+
+def mix_voiceover(path, name):
+    """Mix the current scene's timeline in the same working directory as Manim."""
+    templates = str(Path(__file__).resolve().parents[1] / "templates")
+    if templates not in sys.path:
+        sys.path.insert(0, templates)
+    from audio_engine import AudioEngine
+    if __package__:
+        from .qa import check_timeline
     else:
-        print(f"[❌ 拼接失败] {res.stderr}")
-        return False
+        from qa import check_timeline
+    timeline = Path("media/audio_sync") / f"{name}_timeline.json"
+    tracks = json.loads(timeline.read_text(encoding="utf-8"))["voiceovers"]
+    seconds = duration(probe(path))
+    check_timeline(timeline, seconds, seconds)
+    output = path.with_name(path.stem + "_voiced.mp4")
+    if not AudioEngine.mix_scene_audio(path, tracks, output):
+        raise ValueError(f"混音失败：{path}")
+    mixed = probe(output)
+    check_timeline(timeline, duration(mixed), duration(mixed, "audio"))
+    return output
+
 
 def main():
-    parser = argparse.ArgumentParser(description="Manim 视频工程渲染与拼接管线")
-    parser.add_argument("--action", choices=["render", "stitch", "pipeline"], default="pipeline",
-                        help="执行动作: render(仅渲染), stitch(仅拼接已有视频), pipeline(全流程渲染+拼接)")
-    parser.add_argument("--quality", choices=["l", "m", "h", "k"], default="l",
-                        help="渲染画质: l(480p快速预览), m(720p), h(1080p高清交付), k(4k)")
-    parser.add_argument("--scenes", nargs="+", help="按顺序指定要处理的脚本与类名，格式：script.py:SceneName")
-    parser.add_argument("--output", default="final_math_video.mp4", help="最终拼接导出的视频文件名")
-    
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--action", choices=["render", "stitch", "pipeline"], default="pipeline")
+    parser.add_argument("--quality", choices=QUALITY, default="l")
+    parser.add_argument("--scenes", nargs="+", required=True, type=scene_arg)
+    parser.add_argument("--output", default="final_math_video.mp4")
+    parser.add_argument("--voiceover", action="store_true", help="每幕渲染后严格核对并混入本幕语音")
+    parser.add_argument("--narration", type=Path, help="连续场景的 track.json，自动启用 --voiceover")
     args = parser.parse_args()
-    
-    if not args.scenes:
-        print("[!] 请使用 --scenes 参数指定场景，例如: --scenes scene_01.py:IntroScene scene_02.py:ProofScene")
-        return 1
-        
-    tasks = []
-    for item in args.scenes:
-        if ":" in item:
-            s_file, s_name = item.split(":", 1)
-        else:
-            s_file, s_name = item, None
-        tasks.append((s_file, s_name))
-        
-    rendered_files = []
-    
-    # 1. 渲染阶段
-    if args.action in ["render", "pipeline"]:
-        for s_file, s_name in tasks:
-            success = render_scene(s_file, s_name or "", quality=args.quality)
-            if not success:
-                print(f"[!] 终止流程: {s_file}:{s_name} 渲染未通过")
-                return 1
-
-    # 2. 定位生成的视频文件
-    # Manim 默认路径结构: media/videos/{script_stem}/{res}/{SceneName}.mp4
-    res_dir_map = {"l": "480p15", "m": "720p30", "h": "1080p60", "k": "2160p60"}
-    target_res = res_dir_map.get(args.quality, "480p15")
-    
-    for s_file, s_name in tasks:
-        stem = Path(s_file).stem
-        pattern = f"media/videos/{stem}/{target_res}/{s_name}.mp4"
-        matched = glob.glob(pattern)
-        if matched:
-            rendered_files.append(matched[0])
-        else:
-            # 模糊查找最近修改的 mp4
-            candidates = glob.glob(f"media/videos/{stem}/**/{s_name}.mp4", recursive=True)
-            if candidates:
-                rendered_files.append(candidates[0])
-            else:
-                print(f"[!] 警告: 未找到渲染后的文件 {pattern}")
-                
-    # 3. 拼接阶段
-    if args.action in ["stitch", "pipeline"]:
-        if len(rendered_files) < 1:
-            print("[!] 未找到待拼接的视频分幕，无法执行拼接。")
+    templates = str(Path(__file__).resolve().parents[1] / "templates")
+    os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [templates, os.environ.get("PYTHONPATH")]))
+    os.environ.pop("MATHVIDEO_TRACK", None)
+    if args.narration:
+        if len(args.scenes) != 1 or not args.narration.is_file():
+            parser.error("--narration 需要一个场景和一个已生成的 track.json")
+        os.environ["MATHVIDEO_TRACK"] = str(args.narration.resolve())
+        args.voiceover = True
+    if args.voiceover:
+        os.environ["MATHVIDEO_TIMED"] = "1"
+    if args.voiceover and args.action == "stitch":
+        parser.error("--voiceover 需要当次渲染的时间轴，请用 render 或 pipeline")
+    paths = [scene_output(script, name, args.quality) for script, name in args.scenes]
+    try:
+        sources = {}
+        clips = []
+        for (script, name), path in zip(args.scenes, paths):
+            if sources.setdefault(path, script.resolve()) != script.resolve():
+                raise ValueError(f"不同脚本将写入同一分幕：{path}")
+            if args.action != "stitch":
+                if not script.is_file():
+                    raise ValueError(f"找不到脚本：{script}")
+                timeline = Path("media/audio_sync") / f"{name}_timeline.json"
+                previous = timeline.stat().st_mtime_ns if args.voiceover and timeline.exists() else None
+                before = path.stat().st_mtime_ns if path.exists() else None
+                if not render_scene(script, name, args.quality):
+                    return 1
+                if not path.exists() or path.stat().st_mtime_ns == before:
+                    raise ValueError(f"未生成新分幕：{path}")
+                verify_clip(path, args.quality)
+                if args.voiceover:
+                    if not timeline.exists() or timeline.stat().st_mtime_ns == previous:
+                        raise ValueError(f"未生成本幕语音时间轴，请确认 ENABLE_VOICEOVER 和 voiceover()：{name}")
+                    path = mix_voiceover(path, name)
+            clips.append(path)
+        if args.action != "render" and not stitch_videos(clips, args.output, args.quality):
             return 1
-        stitch_videos(rendered_files, args.output)
-        
+    except (OSError, TypeError, ValueError, KeyError, ZeroDivisionError, subprocess.CalledProcessError) as error:
+        print(f"渲染或拼接失败：{error}", file=sys.stderr)
+        return 1
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

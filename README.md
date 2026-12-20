@@ -1,203 +1,83 @@
-# MathVideo Skill: 基于 Manim 的专业数学教学与科普视频工作流
+# MathVideo Skill
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Manim Community v0.18+](https://img.shields.io/badge/manim-v0.18+-purple.svg)](https://www.manim.community/)
-[![TTS Engine](https://img.shields.io/badge/TTS-Edge--TTS%20Neural-green.svg)](https://github.com/rany2/edge-tts)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+用 Manim 制作中文数学讲解视频。先看[创作流程](skills/manim-video/SKILL.md)或[开发手册](docs/USAGE_GUIDE.md)。技能主目录为 `skills/manim-video`，项目内的 `.agents/skills/manim-video` 是同步副本。
 
-> **为数学教师、科普博主与 AI 协作智能体量身打造的顶级数学视频制作全流程套件。**  
-> 内建 3Blue1Brown 传世级美学标准、严格的教学叙事安全门控、多主题换肤引擎、毫秒级声画同步与高阶几何直觉装置库。
+## V5 分镜检查、几何剪拼与小屏预览
 
-> 📘 **完整实战指南**：深入的 API 手册与从零到一教程，请阅读 [👉 详细使用说明与开发者手册 (docs/USAGE_GUIDE.md)](docs/USAGE_GUIDE.md)
+[剪纸短片](skills/manim-video/examples/paper/README.md)中，颜色跟着纸片移动。重新拼成长方形，斜边就变成了接缝。讲解计划记录每段的观察对象、证据和机位，工具核对登记的镜头动作与计划是否相符。详见[视觉设计说明](skills/manim-video/references/directing.md)。
 
----
+~~~shell
+python skills/manim-video/scripts/produce.py skills/manim-video/examples/paper/scene.py:Paper --plan skills/manim-video/examples/paper/plan.json --engine recordings --recordings skills/manim-video/examples/paper/voice --quality h --output out/Paper.mp4 --review
+~~~
 
-## 📖 目录
+## V4.2 关键物件检查
 
-- [🌟 核心理念与防翻车双门控](#-核心理念与防翻车双门控)
-- [✨ 十大核心突破与架构体系](#-十大核心突破与架构体系)
-  - [1. 7 大顶级学术与科技美学主题家族](#1-7-大顶级学术与科技美学主题家族)
-  - [2. 公式多项式智能着色与平滑渐变演化](#2-公式多项式智能着色与平滑渐变演化)
-  - [3. 电影级动态运镜与 3D HUD 抬头显示屏](#3-电影级动态运镜与-3d-hud-抬头显示屏)
-  - [4. LayoutGuard 智能排版与包围盒碰撞检测器](#4-layoutguard-智能排版与包围盒碰撞检测器)
-  - [5. 毫秒级声画同步引擎 (AudioSync Engine)](#5-毫秒级声画同步引擎-audiosync-engine)
-  - [6. 纯粹数学美学与单行优雅字幕规范](#6-纯粹数学美学与单行优雅字幕规范)
-  - [7. 高阶数学直觉组件库 (Intuition Rigs)](#7-高阶数学直觉组件库-intuition-rigs)
-  - [8. 秒级单帧质检与交互式 Web 故事板看板](#8-秒级单帧质检与交互式-web-故事板看板)
-- [📂 代码库与 Skill 架构全景](#-代码库与-skill-架构全景)
-- [🚀 极速上手：三步创作你的高品质数学视频](#-极速上手三步创作你的高品质数学视频)
-- [🤖 AI 智能体协同范式 (Prompt & Directives)](#-ai-智能体协同范式-prompt--directives)
-- [📄 开源协议](#-开源协议)
+在 CameraLesson 中用 protect 和 release 指定关键物件必须可见的时段。渲染时检查出画与字幕遮挡，并把风险区间加入复审页。[用法和限制](skills/manim-video/references/camera.md)包含静态停顿检查。正弦示例标注了两个点、三个刻度和高度轴标题。
 
----
+## V4.1 镜头与字幕复审
 
-## 🌟 核心理念与防翻车双门控
+给下方制作命令追加 `--review` 可导出离线复审页。保留页面和同名 MP4，在浏览器打开 HTML，点击缩略图可定位。也可单独运行以下命令。
 
-传统的 Manim 视频制作与 AI 生成常面临致命痛点：
-1. **“一上来就写代码”**：未理顺直觉逻辑，反复渲染返工耗时费力；
-2. **“画面拥挤混乱”**：公式出界、文字叠在一起、白底白字隐形；
-3. **“语画严重脱节”**：音频和画面各播各的，节奏生硬尴尬。
+~~~shell
+python skills/manim-video/scripts/director_review.py out/SineCamera.mp4 --plan skills/manim-video/examples/sine/plan.json
+~~~
 
-本套件在底层确立了**两条不可逾越的硬门控协议**：
+## V4 连续讲解运镜
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│  【硬规则 0 (Rule 0)】时间轴脚本未审不写代码                │
-│  在写任何 Manim 代码前，必须先生成分镜大纲与时间轴对照表    │
-│  由人类创作者审核确认教学直觉无误后，才可进入编码阶段。     │
-├─────────────────────────────────────────────────────────────┤
-│  【硬规则 0.5 (Rule 0.5)】音频决策门控                      │
-│  脚本审核通过后，必须明确决策制作模式：                     │
-│  - 真人质感 TTS 神经网络语音解说 (Microsoft Yunxi / Xiaoxiao)│
-│  - 极致沉浸纯净无声教学模式                                 │
-└─────────────────────────────────────────────────────────────┘
-```
+[正弦运镜场景](skills/manim-video/examples/sine/camera.py)使用 [CameraLesson](skills/manim-video/templates/camera_scene.py)，支持平移、推拉、跟随数据和恢复全景。与固定机位示例共用讲稿和配音。[构图与字幕说明](skills/manim-video/references/camera.md)列出取景方法和复核要点。
 
----
+~~~shell
+python skills/manim-video/scripts/produce.py skills/manim-video/examples/sine/camera.py:SineCamera --plan skills/manim-video/examples/sine/plan.json --engine recordings --recordings skills/manim-video/examples/sine/voice --quality h --output out/SineCamera.mp4 --strict
+~~~
 
-## ✨ 十大核心突破与架构体系
+## V3 口播剪辑和关键时刻复审
 
-### 1. 7 大顶级学术与科技美学主题家族
-彻底告别传统枯燥的纯黑背景与高饱和刺眼配色：
-- **`3b1b_dark`**：3Blue1Brown 经典极客深空风 (`#121417`)
-- **`claude_light`**：Claude 象牙暖米纸学术风（Quanta Magazine / 剑桥学刊质感，公式自动反色为深炭灰，绝无隐形）
-- **`claude_dark`**：Claude 优雅深邃炭灰风
-- **`nord`**：北极冰川深蓝极简风
-- **`chalkboard`**：经典深绿教室黑板风（板书教学亲切感）
-- **`solarized_light`**：日光清爽浅色纸张风
-- **`cyberpunk_neon`**：赛博霓虹高对比深色系
+[正弦函数示例](skills/manim-video/examples/sine/scene.py)附有九段已剪辑的合成旁白和五处答案时间标记。使用[剪辑说明](skills/manim-video/references/phrase_editing.md)中的命令，分别试听句首、句中和预测后的停顿。下列命令从仓库根目录运行。
 
-```python
-class MyScene(BaseMathScene):
-    DEFAULT_THEME = "claude_light"  # 一键换肤，全套文字、网格、公式智能自适应
-```
+~~~shell
+python skills/manim-video/scripts/produce.py skills/manim-video/examples/sine/scene.py:Sine --plan skills/manim-video/examples/sine/plan.json --engine recordings --recordings skills/manim-video/examples/sine/voice --quality h --output out/Sine.mp4 --strict
+python skills/manim-video/scripts/review_cuts.py out/Sine.mp4 --plan skills/manim-video/examples/sine/plan.json
+~~~
 
-### 2. 公式多项式智能着色与平滑渐变演化
-告别手动通过 `math_tex[0][2:5]` 调试切片索引的巨大痛苦：
-```python
-formula = self.make_math(r"\int_{a}^{b} f(x) \, dx = F(b) - F(a)")
-self.colorize_formula(formula, {
-    r"f(x)": BLUE,
-    r"F(b)": GREEN,
-    r"F(a)": RED
-})
-# 平滑公式继承与匹配演变
-self.stepwise_tex_transform(old_formula, new_formula, run_time=1.2)
-```
+## 从一个误解开始
 
-### 3. 电影级动态运镜与 3D HUD 抬头显示屏
-- **`MovingCameraMathScene`**：平滑推镜聚焦 (`camera_zoom_to`)、平移追踪 (`camera_pan_to`)、镜头复位 (`camera_reset`)；
-- **`ThreeDMathScene`**：原生支持 3D 曲面与**固定在视口正前方、不随三维摄影机旋转的 2D HUD 面板** (`add_fixed_in_frame_mobjects`)，并自带平滑轨道巡航环绕视角 (`start_orbital_flight`)。
+球飞到最高点，速度是零吗？先把球每隔半秒的位置留下来。观众看见球在水平方向依然走了六米，再沿着同一条曲线去量高度。把一秒缩短到零点二秒，最后再写出极限。
 
-### 4. LayoutGuard 智能排版与包围盒碰撞检测器
-在渲染前或关键帧自动构建二维 AABB 包围盒树：
-- **碰撞与重叠告警**：`self.scan_collisions()` 实时检测文字与几何对象是否叠压重叠；
-- **视口越界拦截**：`LayoutGuard.keep_in_safe_bounds()` 强制将超出视口的对象推回安全可视区；
-- **智能避让**：`self.avoid_overlap(target, obstacles, direction=DOWN)` 自动平滑排开元素，彻底实现无遮挡。
+[讲解计划](skills/manim-video/examples/apex/plan.json)分开写口播、字幕和画面动作。[场景](skills/manim-video/examples/apex/scene.py)按实测配音长度播放，在证据出现时切换答案字幕。另有[三角形平移示例](skills/manim-video/examples/geometry/scene.py)，用原位轮廓和两条高说明面积为什么没变。
 
-### 5. 毫秒级声画同步引擎 (AudioSync Engine)
-搭载 Microsoft Neural TTS (云希/晓晓)，支持 MD5 纯本地音频持久化缓存：
-```python
-with self.voiceover("当旋转行进到圆周率派时，质点刚好精准抵达实轴负一。") as tracker:
-    # 动画持续时间自动与实际人声物理音频毫秒级锁死，零冗余拖沓！
-    self.play(dot.animate(run_time=tracker.duration).move_to(target_pos))
-```
+## 运行示例
 
-### 6. 纯粹数学美学与单行优雅字幕规范
-- **去伪存真**：坚决摒弃粗暴的多层描边膨胀（Cheap Bloom）与游戏街机式冲击波，杜绝干扰数学心智思考的劣质配乐；
-- **单行优雅规范 (Strict Single-Line)**：
-  - 底部字幕保持利落纯单行，释放开阔留白空间；
-  - 具备 **智能阶梯字号自适应**（短句 20pt、中句 17.5pt、长句 15.5pt）；
-  - 配备 `scale_to_fit_width(11.2)` **100% 物理绝对边界防溢出保底**，永不出界切边。
+使用本版本的仓库目录。先安装 Python 3.10+、FFmpeg、FFprobe 和中文字体。投球示例还要安装 LaTeX 与 dvisvgm。下列两条制作命令均可在依赖装好后离线运行。
 
-### 7. 高阶数学直觉组件库 (Intuition Rigs)
-开箱即用的高阶动态数学装置，全部基于参数驱动与 `always_redraw` 响应：
-- **`DynamicTangentRig`**：动态导数切线装置，自带正交斜率直角三角形与数值实时追踪；
-- **`DynamicRiemannRig`**：动态黎曼和切分柱状图，支持从 $N=4$ 平滑逼近到 $N=60$；
-- **`LinearTransformRig`**：二维矩阵变换装置，网格动态剪切旋转，自带行列式面积守恒平行四边形；
-- **`FourierCirclesRig`**：外轮旋转周转圆环级数组件；
-- **`OrganicMotion.spring_bounce`**：物理弹簧阻尼速率缓动函数。
-
-### 8. 秒级单帧质检与交互式 Web 故事板看板
-- **毫秒级单帧快速切片质检**：`python skills/manim-video/scripts/fast_inspector.py scene.py MyScene`，0.5 秒内直出单帧 PNG 排版图；
-- **独立交互式 Web 故事板看板**：`python skills/manim-video/scripts/storyboard_generator.py`，全自动扫描全片所有 Scene，提取关键帧与口播字幕，一键生成可在任何浏览器离线查看的响应式故事板看板。
-
----
-
-## 📂 代码库与 Skill 架构全景
-
-```text
-mathvideo-skill/
-├── .agents/skills/manim-video/     # Antigravity IDE 智能体标准技能根目录
-│   ├── SKILL.md                    # 技能规范、门控协议与指令手册
-│   ├── templates/                  # 核心资产库
-│   │   ├── base_scene.py           # 7大主题、电影运镜、3D HUD、单行字幕基类
-│   │   ├── audio_engine.py         # TTS 神经人声生成与音频管理
-│   │   ├── layout_guard.py         # AABB 包围盒重叠与出界检测器
-│   │   ├── math_rigs.py            # 切线、黎曼和、线性变换、傅里叶等直觉装置
-│   │   ├── visual_fx.py            # 克制极简视效与暗场聚光引擎
-│   │   ├── script_timeline_template.md # 时间轴与口播台词审核模板
-│   │   └── storyboard_template.md  # 分镜设计模板
-│   ├── references/                 # 最佳实践、审美配色与避坑指南
-│   └── scripts/                    # 效能脚本套件 (check_env, fast_inspector, storyboard_generator, render_manager)
-├── demo_project/                   # 经典样板工程：毕达哥拉斯勾股定理证明 (已调通)
-├── projects/                       # 经典实战演示项目集 (欧拉公式几何正交、康托尔三分集、集合论等)
-├── .gitignore                      # 工业级防膨胀过滤配置 (严禁大视频切片与缓存入库)
-├── requirements.txt                # 核心依赖清单
-└── README.md                       # 本说明文档
-```
-
----
-
-## 🚀 极速上手：三步创作你的高品质数学视频
-
-### 1. 环境准备
-确保已安装 Python 3.10+、Manim、FFmpeg 与 LaTeX。克隆本仓库并安装依赖：
-```bash
-git clone https://github.com/cha3343954211/Mathvideo-skill.git
-cd Mathvideo-skill
-pip install -r requirements.txt
-```
-运行环境自检：
-```bash
+~~~shell
+python -m pip install -r requirements.txt
 python skills/manim-video/scripts/check_env.py
-```
+python skills/manim-video/scripts/produce.py skills/manim-video/examples/apex/scene.py:Apex --plan skills/manim-video/examples/apex/plan.json --engine recordings --recordings skills/manim-video/examples/apex/voice --quality h --output out/Apex.mp4 --strict
+python skills/manim-video/scripts/produce.py skills/manim-video/examples/geometry/scene.py:Slide --plan skills/manim-video/examples/geometry/plan.json --engine silent --quality h --output out/Slide.mp4 --strict
+~~~
 
-### 2. 作为 Antigravity / Claude 智能体技能加载
-将 `skills/manim-video/` 复制到您的智能体配置根目录：
-- **Antigravity 工作区技能**：放置在当前项目的 `.agents/skills/manim-video/`
-- **全局用户技能**：放置在 `~/.gemini/config/skills/manim-video/`
+投球示例附带 13 段用 VoxCPM2 合成的普通话 WAV。改台词时换掉对应录音，或按[声音说明](skills/manim-video/references/voice_direction.md)重新生成。选择 edge 或旧版 auto 可能把台词交给在线语音服务。
 
-在对话中输入：
-> *"请基于 manim-video 技能，为我构思一个关于【欧拉公式几何本质】的视频，先出时间轴脚本供我审核。"*
+## 做自己的课
 
-### 3. 一键渲染、快速质检与批量拼接
-```bash
-# 0.5 秒提取关键帧快速检查排版
-python skills/manim-video/scripts/fast_inspector.py demo_project/scene_01_intro.py Scene01Intro
+- 先写下观众容易想错的地方，选一个能在画面上验证的例子。可以从[时间轴草稿](skills/manim-video/templates/script_timeline_template.md)和[分镜](skills/manim-video/templates/storyboard_template.md)开始。按创作者要求安排审稿。
+- 复制 geometry 下面的 scene.py 和 plan.json 到项目目录。改写计划和动画，把上方第二条制作命令中的场景路径、类名、计划路径和输出路径换成自己的。多个任务并行时使用独立工作目录。
+- 用 `--quality l` 预览，用 `--quality h` 导出 1080p60。MP4 已内嵌可见字幕，另存 SRT、节拍 JSON 和抽帧图。严格模式遇到建议或警告时也会失败。需要看带警告的试片时，去掉 `--strict` 并另取文件名。
+- 依照[内容复审](skills/manim-video/references/anti_ai_review.md)分别检查画面、声音和推导。自动检查无法判断观众有没有听懂。
 
-# 一键批量高清渲染并无损合并
-python skills/manim-video/scripts/render_manager.py --action pipeline --quality h \
-  --scenes demo_project/scene_01_intro.py:Scene01Intro demo_project/scene_02_proof.py:Scene02Proof \
-  --output final_pythagoras.mp4
-```
+例如可以这样发起任务。
 
----
+> 给学过三角形面积公式的初中生做一段无声短片。把三角形往右上方挪一格，顶点变高了，面积也会变大吗？先留时间让学生猜。保留原位置，画出两条高，再代入公式。
 
-## 🤖 AI 智能体协同范式 (Prompt & Directives)
+## 分幕示例与回归测试
 
-当与 AI 结对编程数学动画时，推荐使用以下指令模板：
+[勾股定理](demo_project/)使用三幕拼接。[开发手册](docs/USAGE_GUIDE.md)还介绍主题、公式着色、镜头、布局、数学组件与分幕渲染。以下最后两条命令使用 Windows 本地 SAPI 示例，可通过 MATHVIDEO_TTS 和 MATHVIDEO_VOICE 调整引擎及音色。
 
-```text
-你现在是一个顶尖的数学可视化导演，请使用 manim-video 技能执行任务：
-1. 主题：傅里叶变换的几何直觉
-2. 受众：理工科大学本科生
-3. 视觉基调：3b1b_dark 极客风格，保持纯单行利落字幕，杜绝花里胡哨低级发光
-4. 严格遵守 Rule 0：请先输出 script_and_timeline.md 供我审核确认，得到我的同意前不要生成任何 Manim 代码。
-```
+~~~shell
+python -m unittest discover -s tests -v
+python skills/manim-video/scripts/qa.py demo_project/demo_pythagoras.mp4 --strict
+python skills/manim-video/scripts/render_manager.py --voiceover --quality m --scenes projects/demo_audio_sync/scene_01_voiceover_demo.py:AudioSyncScene --output narrated.mp4
+python skills/manim-video/scripts/qa.py narrated.mp4 --preview --timeline media/audio_sync/AudioSyncScene_timeline.json
+~~~
 
----
-
-## 📄 开源协议
-
-本项目采用 [MIT License](LICENSE) 开源协议。欢迎提交 Issue 与 Pull Request，共同推动数学与科学教育可视化美学走向新高度！
+原项目 [cha3343954211/Mathvideo-skill](https://github.com/cha3343954211/Mathvideo-skill) 采用 [MIT License](LICENSE)。
