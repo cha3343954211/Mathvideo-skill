@@ -94,6 +94,22 @@ class Media(unittest.TestCase):
             self.assertEqual(self.cli("qa.py", self.clip, "--preview", "--strict").returncode, 1)
             self.assertEqual(self.cli("qa.py", self.clip).returncode, 1)
 
+    def test_cadence_rejects_alternating_intervals_at_60_fps(self):
+        source = ["-f", "lavfi", "-i", "testsrc2=s=320x180:r=60:d=1"]
+        self.ffmpeg(*source,self.clip)
+        regular = self.cli("qa.py", self.clip, "--preview", "--cadence", "60")
+        self.assertEqual(regular.returncode,0,regular.stdout+regular.stderr)
+        self.assertIn("核对 60 帧",regular.stdout)
+        uneven = self.root / "uneven.mp4"
+        self.ffmpeg(*source,
+                    "-vf", "settb=1/60000,setpts=PTS+200*mod(N\\,2)",
+                    "-fps_mode", "passthrough", "-enc_time_base", "1/60000", uneven)
+        plain = self.cli("qa.py", uneven, "--preview")
+        self.assertEqual(plain.returncode,0,plain.stdout+plain.stderr)
+        result = self.cli("qa.py", uneven, "--preview", "--cadence", "60")
+        self.assertEqual(result.returncode,1,result.stdout+result.stderr)
+        self.assertIn("帧间隔",result.stdout)
+
     def test_timeline(self):
         self.ffmpeg("-f", "lavfi", "-i", "sine=duration=1", self.root / "tone.wav")
         timeline = self.root / "voice.json"

@@ -1,6 +1,6 @@
 from pathlib import Path
 from manim import *
-from camera_scene import CameraLesson
+from camera_scene import CameraLesson, ease
 
 class SineCamera(CameraLesson):
     PLAN = Path(__file__).with_name("plan.json")
@@ -19,9 +19,10 @@ class SineCamera(CameraLesson):
             return c+r*(RIGHT*np.cos(t)+UP*np.sin(t))
         def q(t):
             return o+RIGHT*7*t/TAU+UP*r*np.sin(t)
-        def path(t,color):
-            return VMobject(stroke_width=5,stroke_color=color).set_points_as_corners(
-                [q(v) for v in np.linspace(0,max(.00001,t),max(3,int(t*42)))])
+        # Build one angular grid. Reveal a prefix without moving earlier vertices.
+        full_curve = VMobject(stroke_width=5,stroke_color=mint).set_points_as_corners(
+            [q(v) for v in np.linspace(0,TAU,361)]
+        )
         ring=Circle(radius=r,color="#A1B6CD",stroke_width=3).move_to(c)
         ray=always_redraw(lambda:Line(c,p(),color=gold,stroke_width=4))
         ball=Dot(p(),radius=.107,color=gold).set_z_index(8)
@@ -64,7 +65,9 @@ class SineCamera(CameraLesson):
             x=-1.25+1.75*j
             graph.add(label(str(90*j)+"°",x,-2.27,21),
                       Line([x,-1.91,0],[x,2.16,0],color="#284157",stroke_width=2))
-        curve=always_redraw(lambda:path(a.get_value(),mint))
+        curve=full_curve.copy()
+        curve.add_updater(lambda line:line.pointwise_become_partial(
+            full_curve,0,np.clip(a.get_value()/TAU,0,1)),call_updater=True)
         link=always_redraw(lambda:DashedLine(p(),q(a.get_value()),dash_length=.09,color=gold,stroke_width=2))
         for index in (4,6,7):
             graph[index].add_background_rectangle(color=self.camera.background_color,opacity=1,buff=.035)
@@ -84,7 +87,7 @@ class SineCamera(CameraLesson):
                 self.protect(name, obj)
             turn(PI/6,b.duration*.64)
         with self.beat("top") as b:
-            self.play(a.animate(rate_func=linear,run_time=b.duration*.6).set_value(PI/2),
+            self.play(a.animate(rate_func=ease,run_time=b.duration*.6).set_value(PI/2),
                       self.shot(lambda: ((c+q(a.get_value()))*.5+.57*RIGHT)*RIGHT,
                                 12.7,b.duration*.6,"跟随曲线端点，保留圆顶与波峰"))
             self.reveal_answer()
@@ -110,7 +113,7 @@ class SineCamera(CameraLesson):
 
         with self.beat("repeat") as b:
             self.remove(curve)
-            self.add(path(TAU,"#396A72"),curve)
+            self.add(full_curve.copy().set_stroke("#396A72"),curve)
             a.set_value(0)
             rule=label("sin(θ + 360°) = sin θ",2.25,2.97,32,mint)
             self.play(*[FadeOut(graph[j]) for j in (9,11,13,15)],FadeIn(second_ticks),run_time=.72)

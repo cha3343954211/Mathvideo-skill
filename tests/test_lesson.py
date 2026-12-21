@@ -92,8 +92,10 @@ class Lesson(unittest.TestCase):
                 yield
             finally:
                 os.chdir(old)
-        def simulate(script, *args):
+        def simulate(script, *args, env=None):
             if script == "render_manager.py":
+                self.assertEqual(env["MATHVIDEO_CAPTIONS"], "burned")
+                self.assertEqual(env["MATHVIDEO_TIMED"], "1")
                 Path(args[args.index("--output")+1]).write_bytes(b"preview")
                 Path("media/audio_sync").mkdir(parents=True)
                 Path("media/audio_sync/Slide_beats.json").write_text("{}")

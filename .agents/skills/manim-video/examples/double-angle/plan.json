@@ -1,0 +1,116 @@
+{
+  "title": "二倍角例 5 · 草稿纸推导",
+  "audience": "学过倍角公式和象限符号的高中生",
+  "question": "由已知的正弦和角的范围，求四倍角的三个三角函数",
+  "misconception": "求余弦时先开方或在开平方时漏掉符号",
+  "checks": [
+    "cos(4α)=119/169，只用到 sin(2α)=5/13",
+    "π/2<2α<π，因此 cos(2α)=−12/13",
+    "sin(4α)=−120/169，tan(4α)=−120/119"
+  ],
+  "voice": "(语气温和的女数学老师，普通话，像坐在学生旁边一起写草稿，数字和单位清楚，句末自然落下)",
+  "beats": [
+    {
+      "id": "cosine",
+      "text": "四阿尔法是二阿尔法的两倍。题目给了正弦，先用只含正弦的余弦倍角式。",
+      "caption": "先用题目给的正弦求余弦。",
+      "action": "写出只含正弦的倍角式",
+      "intent": "观察",
+      "pause_after": 0.24,
+      "direction": {
+        "focus": "已知正弦",
+        "evidence": "余弦倍角式只需要已知正弦",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.4
+      }
+    },
+    {
+      "id": "substitute",
+      "text": "把十三分之五代进去。平方再乘二，是一百六十九分之五十。一减它，得一百六十九分之一百一十九。",
+      "caption": "用已知值代入并化简。",
+      "action": "保留上一步，写出代入和结果",
+      "intent": "观察",
+      "pause_after": 0.24,
+      "direction": {
+        "focus": "平方项",
+        "evidence": "余弦为一百六十九分之一百一十九",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.4
+      }
+    },
+    {
+      "id": "sign",
+      "text": "接着算正弦，还缺二阿尔法的余弦。把角度范围乘二，这个角在第二象限。余弦取负。",
+      "caption": "先用角度范围定符号。",
+      "action": "区间乘二，写下负号",
+      "intent": "观察",
+      "pause_after": 0.24,
+      "direction": {
+        "focus": "角度范围",
+        "evidence": "二倍角在第二象限",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.4
+      }
+    },
+    {
+      "id": "root",
+      "text": "一减正弦的平方，开方时带上负号。结果是负十三分之十二。",
+      "caption": "带上负号再开方。",
+      "action": "把负号保留到最后",
+      "intent": "观察",
+      "pause_after": 0.24,
+      "direction": {
+        "focus": "负根式",
+        "evidence": "二倍角余弦为负十三分之十二",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.4
+      }
+    },
+    {
+      "id": "sine",
+      "text": "二乘正弦再乘余弦。把这两个数代进去，得负一百六十九分之一百二十。",
+      "caption": "代入两个已知值。",
+      "action": "写正弦倍角式并代入",
+      "intent": "观察",
+      "pause_after": 0.24,
+      "direction": {
+        "focus": "两个因子",
+        "evidence": "四倍角正弦为负一百六十九分之一百二十",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.4
+      }
+    },
+    {
+      "id": "tangent",
+      "text": "正弦除以余弦。一百六十九约掉，正切是负一百一十九分之一百二十。",
+      "caption": "用正弦除以余弦。",
+      "action": "引用已经求出的两个结果并约分",
+      "intent": "观察",
+      "pause_after": 1.05,
+      "direction": {
+        "focus": "两项结果",
+        "evidence": "两分数同分母，商为负一百一十九分之一百二十",
+        "camera": "hold"
+      },
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.4
+      }
+    }
+  ]
+}

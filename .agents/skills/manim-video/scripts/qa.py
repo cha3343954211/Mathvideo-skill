@@ -9,9 +9,9 @@ import subprocess
 import sys
 
 if __package__:
-    from .media_probe import duration, probe, stream, video_spec
+    from .media_probe import check_frame_cadence, duration, probe, stream, video_spec
 else:
-    from media_probe import duration, probe, stream, video_spec
+    from media_probe import check_frame_cadence, duration, probe, stream, video_spec
 
 
 def freeze_spans(log, seconds):
@@ -93,7 +93,7 @@ def scan(path, has_audio, max_freeze_sec):
 
 
 def audit_video(video_path, max_freeze_sec=3.0, target_lufs=-14.0, *,
-                preview=False, strict=False, timeline=None, require_audio=False):
+                preview=False, strict=False, timeline=None, require_audio=False, cadence=None):
     path = Path(video_path).resolve()
     errors, warnings = [], []
     try:
@@ -109,6 +109,10 @@ def audit_video(video_path, max_freeze_sec=3.0, target_lufs=-14.0, *,
             errors.append("未达到交付基线（短边至少 1080 像素，帧率至少 23.9 fps）。低清检查请使用 --preview")
         if (require_audio or timeline) and not has_audio:
             errors.append("缺少所需音轨")
+
+        if cadence is not None:
+            frames = check_frame_cadence(path, info, cadence)
+            print(f"帧间隔连续，已按 {cadence:g} fps 核对 {frames} 帧")
 
         log = scan(path, has_audio, max_freeze_sec)
         for start, end in re.findall(r"black_start:([\d.eE+-]+)\s+black_end:([\d.eE+-]+)", log):
@@ -154,9 +158,11 @@ def main():
     parser.add_argument("--strict", action="store_true", help="警告也返回非零退出码")
     parser.add_argument("--require-audio", action="store_true", help="必须有音轨")
     parser.add_argument("--timeline", type=Path, help="核对本幕对应的语音时间轴 JSON")
+    parser.add_argument("--cadence", type=float, help="按指定恒定帧率核对逐帧时间戳")
     args = parser.parse_args()
     return 0 if audit_video(args.video, args.max_freeze, args.target_lufs, preview=args.preview,
-                            strict=args.strict, timeline=args.timeline, require_audio=args.require_audio) else 1
+                            strict=args.strict, timeline=args.timeline, require_audio=args.require_audio,
+                            cadence=args.cadence) else 1
 
 
 if __name__ == "__main__":

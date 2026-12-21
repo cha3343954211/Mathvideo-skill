@@ -23,6 +23,7 @@ class ContinuousScene(BaseMathScene):
         self.plan = read_plan(self.PLAN)
         self.records = []
         self.track = None
+        self.burn_captions = os.environ.get("MATHVIDEO_CAPTIONS", "burned") != "separate"
         track_name = os.environ.get("MATHVIDEO_TRACK")
         if track_name:
             track_path = Path(track_name).resolve()
@@ -34,6 +35,9 @@ class ContinuousScene(BaseMathScene):
     def show_caption(self, text):
         if self.caption_mobject is not None:
             self.remove(self.caption_mobject)
+            self.caption_mobject = None
+        if not self.burn_captions:
+            return
         label = Text(text, font=FONT_CHINESE, font_size=self.CAPTION_SIZE,
                      color=self.CAPTION_COLOR or self.theme.text_main)
         if label.width > config.frame_width - 1.6:
