@@ -1,8 +1,17 @@
 """Shared stream metadata for rendering, timeline checks and final QA."""
 from fractions import Fraction
+import hashlib
 import json
 from pathlib import Path
 import subprocess
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def probe(path):

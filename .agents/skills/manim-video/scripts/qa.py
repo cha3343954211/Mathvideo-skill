@@ -126,15 +126,18 @@ def audit_video(video_path, max_freeze_sec=3.0, target_lufs=-14.0, *,
                 raise ValueError("未取得响度或峰值数据")
             level = float(match[1])
             print(f"集成响度 {level:.1f} LUFS，真实峰值 {peak[1]} dBFS")
-            if float(peak[1]) == -math.inf:
+            peak_db = float(peak[1])
+            if peak_db == -math.inf:
                 errors.append("音轨完全静音")
+            elif peak_db < -60.0:
+                warnings.append(f"音轨几乎静音（真实峰值 {peak_db:.1f} dBFS），请核对混音音量")
             elif not math.isfinite(level) or abs(level - target_lufs) > 2:
                 warnings.append(f"响度超出目标 {target_lufs:g} ± 2 LUFS")
         if timeline and has_audio:
             check_timeline(timeline, seconds, duration(info, "audio"))
         elif not timeline:
             print("未提供 --timeline，跳过语音重叠检查")
-        project = path.parent.parent if path.parent.name in ("media", "output") else path.parent
+        project = path.parent.parent if path.parent.name in ("media", "output", "out") else path.parent
         warnings.extend(script_warnings(project))
     except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError) as error:
         errors.append(f"检查无法完成，{error}")

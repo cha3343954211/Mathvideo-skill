@@ -15,6 +15,7 @@ python skills/manim-video/scripts/produce.py skills/manim-video/examples/paper/s
 | 示例 | 讲清楚的关系 |
 |---|---|
 | [剪纸](skills/manim-video/examples/paper/README.md) | 斜边在拼合后成为接缝，面积取决于底和高 |
+| [配方](skills/manim-video/examples/complete-square/README.md) | 先看缺角两边，再用新增面积说明为什么补 9 又减 9 |
 | [倍角例 5](skills/manim-video/examples/double-angle/README.md) | 按已知量选公式，在原位代入，并用象限定符号 |
 | [正弦](skills/manim-video/examples/sine/camera.py) | 转动点的高度投影形成正弦曲线 |
 | [投球](skills/manim-video/examples/apex/README.md) | 最高点时竖直速度为零，水平速度仍存在 |

@@ -1,0 +1,100 @@
+{
+  "title": "为什么配方要补 9",
+  "audience": "理解矩形面积和整式乘法的学生",
+  "question": "x²+6x 为什么能配成 (x+3)²−9",
+  "misconception": "以为补 9 是套记忆公式，或补完后忘记减回 9",
+  "checks": [
+    "图示 x>0，画出的面积为 x² 和 6x",
+    "6x = 3x+3x，纸片旋转平移不改变面积",
+    "新增面积 3×3=9，完整跨度 x+3",
+    "展开等式可验证恒等式对所有实数成立"
+  ],
+  "voice": "(自然清晰的女数学老师，普通话，像坐在学生旁边指着纸片讲，句尾自然落下，数字清楚)",
+  "beats": [
+    {
+      "id": "start",
+      "text": "艾克斯平方，加六艾克斯。把它们看成两块纸，能拼成一个正方形吗？",
+      "caption": "这两块纸能拼成正方形吗？",
+      "action": "面积分别是 x² 和 6x",
+      "intent": "观察",
+      "direction": {
+        "focus": "方块和长条",
+        "evidence": "面积分别是 x² 和 6x",
+        "camera": "hold"
+      },
+      "pause_after": 0.45,
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.41
+      }
+    },
+    {
+      "id": "split",
+      "text": "这六格拆成两个三，每块小长条的面积都是三艾克斯。",
+      "caption": "把 6x 拆成两个 3x。",
+      "action": "一条 6x 的面积等于两条 3x",
+      "intent": "观察",
+      "direction": {
+        "focus": "长条的中线",
+        "evidence": "一条 6x 的面积等于两条 3x",
+        "camera": "hold"
+      },
+      "pause_after": 0.25,
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.41
+      }
+    },
+    {
+      "id": "move",
+      "text": "留一块在右边，另一块转一下，放到上面。你看，右上角还空着。",
+      "caption": "一条放在右边，另一条放在上面。",
+      "action": "刚体运动保持面积，顶端留出缺角",
+      "intent": "观察",
+      "direction": {
+        "focus": "同一块长条与右上角",
+        "evidence": "刚体运动保持面积，顶端留出缺角",
+        "camera": "hold"
+      },
+      "pause_after": 0.35,
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.41
+      }
+    },
+    {
+      "id": "gap",
+      "text": "缺角两条边都是三，所以要补九。补完以后，外框的边长就是艾克斯加三。",
+      "caption": "两边都是 3，因此缺角面积是 9。",
+      "action": "缺角是 3×3，外框边长为 x+3",
+      "intent": "观察",
+      "direction": {
+        "focus": "右上缺角",
+        "evidence": "缺角是 3×3，外框边长为 x+3",
+        "camera": "hold"
+      },
+      "pause_after": 0.3,
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.41
+      }
+    },
+    {
+      "id": "balance",
+      "text": "新正方形多了一块九。要回到原来的面积，就把这九减掉。",
+      "caption": "要表示原来的面积，还要减 9。",
+      "action": "完整面积减去新增的 9",
+      "intent": "观察",
+      "direction": {
+        "focus": "新增的正方形",
+        "evidence": "完整面积减去新增的 9",
+        "camera": "hold"
+      },
+      "pause_after": 0.55,
+      "trim": {
+        "lead": 0.12,
+        "gap": 0.41
+      }
+    }
+  ]
+}

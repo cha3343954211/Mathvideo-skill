@@ -13,8 +13,20 @@ python scripts/produce.py examples/paper/scene.py:Paper --plan examples/paper/pl
 - quality l 用于快速检查构图。运动试片用 m（30 fps），h 导出 1080p、60 fps。
 - produce.py 会按目标帧率核对每一帧显示时间，检查间距异常。独立复查运行 python scripts/qa.py out/Paper.mp4 --cadence 60 --strict。此检查针对时间戳。相同内容的静帧、物件速度跳变和镜头是否舒适仍需回放。
 - 默认 --captions burned。选择 --captions separate 时不在画面绘制字幕，两种模式都会导出同一条时间线的 SRT。计划中的 caption 和 answer 允许概括口播。需要逐字无障碍字幕时，应另行核对完整台词和时间。
-- --review 导出可点击定位的 HTML，与同名 MP4 放在一起打开。也可对已有成片运行 python scripts/director_review.py out/Paper.mp4 --plan examples/paper/plan.json。
+- --review 导出可点击定位的 HTML，与对应 MP4 一起打开。也可对已有成片运行 python scripts/director_review.py out/Paper.mp4 --plan examples/paper/plan.json。新的节拍报告包含 MP4 指纹，复审时会校验。旧报告仍可生成单片复审页，终端会提示指纹尚未绑定。
 - strict 将脚本、节拍或成片检查警告视为失败。调试可另取文件名并去掉 --strict。导出成功后才替换已有结果。标准技术检查要求短边至少 1080、帧率至少 23.9 fps。低清预览自动使用预览规格。
+
+在场景中使用 self.mark_evidence("可在该帧看到的关系") 后，节拍报告会记录关键画面的实际渲染时刻，复审页可定位并回放前后片段。数学解释和画面是否成立仍需人工核对。
+
+## 对照一次改动
+
+用 produce.py 分别导出两份 MP4 和节拍报告。希望比较讲法时，尽量保留题目、旁白和画幅，只改待检验的段落。两份计划可有不同的时长。按同一个段落 id 对齐后，在实际回放里检查证据和揭晓顺序。
+
+~~~shell
+python scripts/director_review.py out/revised.mp4 --plan examples/double-angle/plan.json --compare out/baseline.mp4 --beat sign
+~~~
+
+原讲法换了计划时另传 --compare-plan。对照要求两份报告都已绑定到实际成片。HTML 依赖两份 MP4 的相对路径。回放后可以导出批注 JSON，其中的段落 id、视频指纹和时间能让下一次修改定位到对应画面。
 
 ## 选择声音
 

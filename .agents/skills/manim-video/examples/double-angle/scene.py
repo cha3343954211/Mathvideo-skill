@@ -57,10 +57,13 @@ class DoubleAngle(CameraLesson):
         self.protect_text("已知正弦",given)
         self.protect_text("角度范围",allowed)
 
-        def at(cue, fraction, action):
+        def wait_to(cue, fraction):
             remaining = cue.duration*fraction-(self.renderer.time-self.take_start)
             if remaining >= .045:
                 self.wait(remaining)
+
+        def at(cue, fraction, action):
+            wait_to(cue,fraction)
             action()
 
         def write(*objects, seconds=.5):
@@ -97,20 +100,27 @@ class DoubleAngle(CameraLesson):
             at(cue,.49,lambda:c_insert.replace(self,c_mid.rhs))
             at(cue,.76,lambda:write(c_result.equal,c_result.rhs,seconds=.55))
 
-        doubled = left_at(formula(r"\frac{\pi}{2}<2\alpha<\pi",size=57),1.45,2.67)
-        target_sign=left_at(formula(r"\cos 2\alpha",size=66),-4.3,.89)
-        sign=formula(r"<0",color=RUST).next_to(target_sign,RIGHT,buff=.17)
-        quadrant=left_at(self.make_text("第二象限",font_size=33,color=RUST),1.45,1.53)
+        doubled = left_at(formula(r"\frac{\pi}{2}<2\alpha<\pi",size=66),-4.3,1.12)
+        starting_range = left_at(allowed.copy(),-4.3,1.12)
+        multiplier = formula(r"\times 2",size=48,color=RUST).next_to(starting_range,RIGHT,buff=.32)
+        quadrant = left_at(self.make_text("第二象限",font_size=33,color=RUST),-4.3,-.20)
+        target_sign = left_at(formula(r"\cos 2\alpha",size=66),-4.3,-1.40)
+        sign = formula(r"<0",color=RUST).next_to(target_sign,RIGHT,buff=.17)
         with self.beat("sign") as cue:
             self.play(FadeOut(VGroup(*c_start.parts(),c_insert.equal,c_insert.rhs,
                                      c_result.equal,c_result.rhs)),run_time=.31)
-            at(cue,.16,lambda:write(target_sign))
-            at(cue,.38,lambda:self.wait(.08))
+            wait_to(cue,.18)
             self.release("角度范围")
-            self.play(ReplacementTransform(allowed,doubled),run_time=.54,rate_func=ease)
+            self.play(ReplacementTransform(allowed,starting_range),run_time=.55,rate_func=ease)
+            self.protect_text("演算中的范围",starting_range)
+            at(cue,.36,lambda:write(multiplier,seconds=.34))
+            wait_to(cue,.45)
+            self.release("演算中的范围")
+            self.play(ReplacementTransform(starting_range,doubled),FadeOut(multiplier),
+                      run_time=.53,rate_func=ease)
             self.protect_text("第二象限区间",doubled)
-            range_mark=underline(doubled,RUST)
             at(cue,.65,lambda:self.play(FadeIn(quadrant),run_time=.32))
+            at(cue,.78,lambda:write(target_sign,seconds=.36))
             at(cue,.84,lambda:write(sign,seconds=.38))
 
         root=WorkingLine(r"\cos 2\alpha",formula(r"-",r"\sqrt{1-\sin^2 2\alpha}"),0)
@@ -118,7 +128,9 @@ class DoubleAngle(CameraLesson):
         root_sub=WorkingLine(None,formula(r"-\sqrt{1-(5/13)^2}"),1)
         root_final=WorkingLine(None,formula(r"-\frac{12}{13}",color=RUST),2)
         with self.beat("root") as cue:
-            self.play(FadeOut(VGroup(target_sign,sign,range_mark,quadrant)),run_time=.23)
+            self.play(FadeOut(VGroup(target_sign,sign,quadrant)),
+                      doubled.animate.move_to([1.45,2.67,0],aligned_edge=LEFT),
+                      run_time=.39,rate_func=ease)
             at(cue,.17,lambda:write(*root.parts(),seconds=.61))
             at(cue,.44,lambda:write(root_sub.equal,root_sub.rhs,seconds=.52))
             at(cue,.75,lambda:write(root_final.equal,root_final.rhs,seconds=.53))

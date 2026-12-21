@@ -7,10 +7,8 @@ make_demo.py: 3Blue1Brown 标志性美学示范工程全自动流水线
 5. 生成 12 宫格电影级故事板拼图看板 (Contact Sheet)
 6. 工业级全套 QA 健康体检
 """
-import os
 import sys
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -30,7 +28,7 @@ SKILL_SCRIPTS = REPO_ROOT / "scripts"
 sys.path.insert(0, str(SKILL_TEMPLATES))
 sys.path.insert(0, str(SKILL_SCRIPTS))
 
-from audio_engine import AudioEngine, ACEStepMusic, get_ffmpeg
+from audio_engine import AudioEngine, ACEStepMusic
 from contact_sheet import create_contact_sheet
 from qa import audit_video
 
@@ -44,7 +42,6 @@ def main():
     print("🎬 [3Blue1Brown 标志性视觉美学示范片: 《拉格朗日中值定理：几何与算式共鸣》]")
     print("=" * 75)
 
-    ffmpeg_exe = get_ffmpeg()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     temp_dir = OUTPUT_DIR / "temp"
     temp_dir.mkdir(parents=True, exist_ok=True)

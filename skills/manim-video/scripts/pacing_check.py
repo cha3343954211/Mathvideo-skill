@@ -39,6 +39,17 @@ def review(plan, report):
                          for s in report.get("shots", []))
             if moving != (d["camera"] == "move"):
                 warnings.append(f"{key} 镜头记录与计划 {d['camera']} 不符，请核对 {d['focus']}")
+        evidence = row.get("evidence", [])
+        if not isinstance(evidence, list):
+            raise ValueError(f"{key} 证据标记应为列表")
+        mark_time = start
+        for mark in evidence:
+            if not isinstance(mark, dict) or not isinstance(mark.get("label"), str) or not mark["label"].strip():
+                raise ValueError(f"{key} 证据需要说明画面能看到什么")
+            t = mark.get("time")
+            if type(t) not in (int, float) or not mark_time <= t <= motion:
+                raise ValueError(f"{key} 证据时间不在动作范围内或顺序错误")
+            mark_time = t
         pause = end - spoke
         if motion > spoke + 0.45:
             warnings.append(f"{key} 动作比口播长 {motion-spoke:.2f} 秒，检查台词与落点")

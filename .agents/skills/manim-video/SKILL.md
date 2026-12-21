@@ -1,6 +1,6 @@
 ---
 name: manim-video
-description: 用 Manim 制作、修改或排查数学教学动画。适用于几何演示、函数和微积分可视化、中文口播、字幕对齐及成片复审。
+description: 用 Manim 把数学知识讲清楚。适用于几何、函数、证明和公式推导的图像呈现，以及中文教学动画、对齐配音和成片复审。
 metadata:
   tags: [manim, math-video, education, visualization, narration]
 ---
@@ -8,6 +8,10 @@ metadata:
 # 数学视频制作
 
 根据观众已经会做的事，选一个能看见的数学关系。先核对假设、单位、符号和关键数值，再决定画面。图上的比较、测量或变换应当能支持口播的结论。[验算方法](references/math_verification.md)
+
+## 先用画面给出证据
+
+确定学生看完能解释哪一个关系。先画输入、保留的参照、发生变化的量和结果，再让旁白指出理由。比较时先固定其余条件。公式步骤要能回指图中同一段长度、面积或方向。先验一帧或一段无声试镜，判断画面里是否有观众能指认的证据。[知识图像设计](references/visual-explanation.md) · [配方缺角示例](examples/complete-square/README.md)
 
 ## 先做最关键的一镜
 

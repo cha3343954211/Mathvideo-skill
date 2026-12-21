@@ -100,3 +100,80 @@ class SleekPulse:
         line_mobject.add_updater(updater)
         return line_mobject
 
+
+class MotionCurve:
+    """有机缓动曲线预设，避免机械线性运动"""
+    settle = staticmethod(rate_functions.ease_out_cubic)
+    glide = staticmethod(rate_functions.ease_in_out_cubic)
+    pop = staticmethod(rate_functions.ease_out_back)
+    soft = staticmethod(smooth)
+
+    @staticmethod
+    def spring_settle(t: float) -> float:
+        """轻阻尼弹簧落位曲线：起步轻快、末端柔和回稳，无生硬急刹。"""
+        if t <= 0.0:
+            return 0.0
+        if t >= 1.0:
+            return 1.0
+        return 1.0 - np.exp(-6.2 * t) * np.cos(1.35 * np.pi * t)
+
+
+def add_soft_shadow(
+    mobject: VMobject,
+    offset=(0.06, -0.07, 0.0),
+    opacity: float = 0.14,
+    color: str = "#153634",
+) -> VGroup:
+    """
+    为几何图形或卡片添加轻投影，形成纸片层叠感。
+    返回 VGroup(shadow, mobject)，使用 group[1] 引用原对象。
+    """
+    shadow = mobject.copy()
+    shadow.set_stroke(width=0, opacity=0)
+    shadow.set_fill(color=color, opacity=opacity)
+    shadow.shift(np.array(offset, dtype=float))
+    return VGroup(shadow, mobject)
+
+
+def dim_history_anims(history_mobjects, opacity: float = 0.46, run_time: float = 0.45):
+    """生成将历史步骤平滑降透明度的动画列表，使视线聚焦当前步骤。"""
+    return [
+        mob.animate(run_time=run_time, rate_func=MotionCurve.soft).set_opacity(opacity)
+        for mob in history_mobjects
+        if mob is not None
+    ]
+
+
+def subtle_paper_plate(
+    width: float,
+    height: float,
+    center,
+    fill_color: str = "#F4EEE0",
+    stroke_color: str = "#E2D8C3",
+    corner_radius: float = 0.22,
+):
+    """在保留纯净原背景的前提下，为图形主舞台添加极轻的书页插图托盘。"""
+    from manim import RoundedRectangle
+    return RoundedRectangle(
+        width=width,
+        height=height,
+        corner_radius=corner_radius,
+        fill_color=fill_color,
+        fill_opacity=0.85,
+        stroke_color=stroke_color,
+        stroke_width=1.8,
+    ).move_to(np.array(center, dtype=float))
+
+
+def align_equation_row(lhs_group: VGroup, equals_mob: VMobject, rhs_group: VGroup, equals_x: float, y: float, buff: float = 0.16) -> VGroup:
+    """按等号中心横坐标精确对齐单行等式，方便多行推导垂直对齐。"""
+    equals_mob.move_to(np.array([equals_x, y, 0.0]))
+    lhs_group.next_to(equals_mob, LEFT, buff=buff, aligned_edge=DOWN)
+    rhs_group.next_to(equals_mob, RIGHT, buff=buff, aligned_edge=DOWN)
+    # 微调基线使左、右与等号视觉居中对齐
+    lhs_group.shift(UP * (equals_mob.get_center()[1] - lhs_group.get_center()[1]))
+    rhs_group.shift(UP * (equals_mob.get_center()[1] - rhs_group.get_center()[1]))
+    return VGroup(lhs_group, equals_mob, rhs_group)
+
+
+
