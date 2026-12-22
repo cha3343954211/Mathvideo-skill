@@ -65,17 +65,22 @@ def suggestions(plan):
         if not plan.get(field):
             yield f"缺少 {field}，补充受众、要解决的问题、可能的误解或验算依据"
     previous = ""
+    previous_caption = ""
     for i, beat in enumerate(plan["beats"]):
         key, text, caption = beat["id"], beat["text"], beat["caption"]
         for phrase in FILLERS + DIRECTIONS:
             if phrase in text or phrase in caption:
                 yield f"{key} 「{phrase}」可否删去，或改成能从图上观察到的量？"
+        if caption == previous_caption and caption:
+            yield f"{key} 字幕与上一段完全相同，核对是否忘了更新"
         if max(len(caption), len(beat.get("answer", ""))) > 26:
             yield f"{key} 字幕超过 26 字，按意义断开，检查手机上的可读性"
         if max(map(len, re.split(r"[，。！？；、…,.?!]", text))) > 25:
             yield f"{key} 试读最长分句，在换气处断开"
         if text[:4] == previous[:4] and len(text) >= 5:
             yield f"{key} 与上一段起句相同，核对是否有意重复"
+        if beat.get("answer") and "预测" in beat["intent"] and "answer_at" not in beat:
+            yield f"{key} 预测段含有 answer 但未指定 answer_at，确认揭晓不会抢跑"
         if re.search(r"[?？]", text) and re.search(r"[?？].{2,}", text) and "预测" in beat["intent"]:
             yield f"{key} 问完马上给出信息，请把预测与揭晓分开"
         if text.endswith(("？", "?")) and beat["intent"] == "预测":
@@ -87,6 +92,7 @@ def suggestions(plan):
         if re.search(r"\\[a-z]+|[²³√=≈Δ∫]", text):
             yield f"{key} 口播含公式符号，另写可直接读出的中文，符号留给画面"
         previous = text
+        previous_caption = caption
 
 
 def main():

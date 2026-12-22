@@ -9,9 +9,9 @@ import subprocess
 import sys
 
 if __package__:
-    from .media_probe import duration, probe, stream, video_spec
+    from .media_probe import check_frame_cadence, duration, probe, stream, video_spec
 else:
-    from media_probe import duration, probe, stream, video_spec
+    from media_probe import check_frame_cadence, duration, probe, stream, video_spec
 
 
 def freeze_spans(log, seconds):
@@ -93,7 +93,7 @@ def scan(path, has_audio, max_freeze_sec):
 
 
 def audit_video(video_path, max_freeze_sec=3.0, target_lufs=-14.0, *,
-                preview=False, strict=False, timeline=None, require_audio=False):
+                preview=False, strict=False, timeline=None, require_audio=False, cadence=None):
     path = Path(video_path).resolve()
     errors, warnings = [], []
     try:
@@ -110,6 +110,10 @@ def audit_video(video_path, max_freeze_sec=3.0, target_lufs=-14.0, *,
         if (require_audio or timeline) and not has_audio:
             errors.append("缺少所需音轨")
 
+        if cadence is not None:
+            frames = check_frame_cadence(path, info, cadence)
+            print(f"帧间隔连续，已按 {cadence:g} fps 核对 {frames} 帧")
+
         log = scan(path, has_audio, max_freeze_sec)
         for start, end in re.findall(r"black_start:([\d.eE+-]+)\s+black_end:([\d.eE+-]+)", log):
             errors.append(f"黑屏 {float(start):.2f}–{float(end):.2f} 秒")
@@ -122,15 +126,18 @@ def audit_video(video_path, max_freeze_sec=3.0, target_lufs=-14.0, *,
                 raise ValueError("未取得响度或峰值数据")
             level = float(match[1])
             print(f"集成响度 {level:.1f} LUFS，真实峰值 {peak[1]} dBFS")
-            if float(peak[1]) == -math.inf:
+            peak_db = float(peak[1])
+            if peak_db == -math.inf:
                 errors.append("音轨完全静音")
+            elif peak_db < -60.0:
+                warnings.append(f"音轨几乎静音（真实峰值 {peak_db:.1f} dBFS），请核对混音音量")
             elif not math.isfinite(level) or abs(level - target_lufs) > 2:
                 warnings.append(f"响度超出目标 {target_lufs:g} ± 2 LUFS")
         if timeline and has_audio:
             check_timeline(timeline, seconds, duration(info, "audio"))
         elif not timeline:
             print("未提供 --timeline，跳过语音重叠检查")
-        project = path.parent.parent if path.parent.name in ("media", "output") else path.parent
+        project = path.parent.parent if path.parent.name in ("media", "output", "out") else path.parent
         warnings.extend(script_warnings(project))
     except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError) as error:
         errors.append(f"检查无法完成，{error}")
@@ -154,9 +161,11 @@ def main():
     parser.add_argument("--strict", action="store_true", help="警告也返回非零退出码")
     parser.add_argument("--require-audio", action="store_true", help="必须有音轨")
     parser.add_argument("--timeline", type=Path, help="核对本幕对应的语音时间轴 JSON")
+    parser.add_argument("--cadence", type=float, help="按指定恒定帧率核对逐帧时间戳")
     args = parser.parse_args()
     return 0 if audit_video(args.video, args.max_freeze, args.target_lufs, preview=args.preview,
-                            strict=args.strict, timeline=args.timeline, require_audio=args.require_audio) else 1
+                            strict=args.strict, timeline=args.timeline, require_audio=args.require_audio,
+                            cadence=args.cadence) else 1
 
 
 if __name__ == "__main__":

@@ -22,7 +22,9 @@ class ContinuousScene(BaseMathScene):
         super().construct()
         self.plan = read_plan(self.PLAN)
         self.records = []
+        self._evidence = None
         self.track = None
+        self.burn_captions = os.environ.get("MATHVIDEO_CAPTIONS", "burned") != "separate"
         track_name = os.environ.get("MATHVIDEO_TRACK")
         if track_name:
             track_path = Path(track_name).resolve()
@@ -34,6 +36,9 @@ class ContinuousScene(BaseMathScene):
     def show_caption(self, text):
         if self.caption_mobject is not None:
             self.remove(self.caption_mobject)
+            self.caption_mobject = None
+        if not self.burn_captions:
+            return
         label = Text(text, font=FONT_CHINESE, font_size=self.CAPTION_SIZE,
                      color=self.CAPTION_COLOR or self.theme.text_main)
         if label.width > config.frame_width - 1.6:
@@ -57,6 +62,12 @@ class ContinuousScene(BaseMathScene):
                 self.wait(left)
         self.answer_time = self.renderer.time
         self.show_caption(spec["answer"])
+
+    def mark_evidence(self, label):
+        """Record when a view makes one mathematical relationship visible."""
+        if self._evidence is None or not isinstance(label, str) or not label.strip():
+            raise ValueError("请在讲解段内标记实际可见的证据")
+        self._evidence.append({"time": float(self.renderer.time), "label": label.strip()})
 
     @contextmanager
     def beat(self, key):
@@ -85,6 +96,7 @@ class ContinuousScene(BaseMathScene):
         else:
             seconds = max(2.2, len(spec["caption"]) / 4.5 + 0.7)
         self.take_start, self.take_duration = start, seconds
+        self._evidence = []
         yield VoiceoverTracker(duration=seconds, audio_path=path)
         if "answer" in spec and self.answer_time is None:
             raise ValueError(f"{key} 漏掉了答案字幕，请调用 reveal_answer()")
@@ -100,9 +112,12 @@ class ContinuousScene(BaseMathScene):
         if self.track and self.renderer.time < start + seconds - 1e-6:
             # Static waits can round down to the preceding frame.
             self.wait(1 / config.frame_rate)
-        self.records.append({"id": key, "answer_time": self.answer_time, "caption": spec["caption"], "start": start,
-                             "speech_end": start + seconds, "motion_end": action_end,
-                             "end": self.renderer.time})
+        row = {"id": key, "answer_time": self.answer_time, "caption": spec["caption"], "start": start,
+               "speech_end": start + seconds, "motion_end": action_end, "end": self.renderer.time}
+        if self._evidence:
+            row["evidence"] = self._evidence
+        self.records.append(row)
+        self._evidence = None
 
     def tear_down(self):
         if len(self.records) != len(self.plan["beats"]):

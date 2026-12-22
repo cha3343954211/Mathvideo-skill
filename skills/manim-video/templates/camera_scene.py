@@ -102,6 +102,8 @@ class CameraLesson(ContinuousScene, MovingCameraScene):
     def show_caption(self, text):
         super().show_caption(text)
         obj = self.caption_mobject
+        if obj is None:
+            return
         obj.add_background_rectangle(color=self.camera.background_color, opacity=.96, buff=.1)
         obj.set_z_index(100)
         width = obj.width

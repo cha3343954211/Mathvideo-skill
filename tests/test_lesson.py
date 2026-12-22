@@ -65,6 +65,16 @@ class Lesson(unittest.TestCase):
         self.assertTrue(any("提问后" in s for s in notes))
         self.assertEqual(list(suggestions(read_plan(APEX / "plan.json"))), [])
 
+    def test_evidence_mark_must_be_inside_the_animated_step(self):
+        row = self.report["beats"][0]
+        row["evidence"] = [{"time":2,"label":"显示两边均为 3"},
+                           {"time":3,"label":"补上面积 9"}]
+        self.assertFalse(self.audit()[0])
+        for invalid in (1, 5.5, float("nan"), "3"):
+            row["evidence"][-1]["time"] = invalid
+            with self.assertRaisesRegex(ValueError,"证据时间"):
+                self.audit()
+
     def test_overrun_and_prediction_gap(self):
         row = self.report["beats"][1]
         row["motion_end"] = row["end"] - .1
@@ -92,8 +102,10 @@ class Lesson(unittest.TestCase):
                 yield
             finally:
                 os.chdir(old)
-        def simulate(script, *args):
+        def simulate(script, *args, env=None):
             if script == "render_manager.py":
+                self.assertEqual(env["MATHVIDEO_CAPTIONS"], "burned")
+                self.assertEqual(env["MATHVIDEO_TIMED"], "1")
                 Path(args[args.index("--output")+1]).write_bytes(b"preview")
                 Path("media/audio_sync").mkdir(parents=True)
                 Path("media/audio_sync/Slide_beats.json").write_text("{}")
@@ -103,6 +115,7 @@ class Lesson(unittest.TestCase):
             outputs = [Path("result"+s) for s in (".mp4", ".srt", ".png", ".beats.json")]
             for artifact in outputs:
                 artifact.write_bytes(b"old")
+            Path("plan.json").write_text("{}", encoding="utf-8")
             cli = ["produce.py", str(SKILL/"examples/geometry/scene.py")+":Slide",
                    "--plan", "plan.json", "--engine", "silent", "--output", "result.mp4"]
             with patch.object(produce, "run", simulate), patch.object(sys, "argv", cli), patch.dict("os.environ"):
@@ -181,6 +194,33 @@ class Lesson(unittest.TestCase):
                     track = prepare(f, f.with_name("track.json"), recordings=APEX / "voice")
                 times.append(track["clips"]["throw"]["seconds"])
             self.assertAlmostEqual(times[0] / times[1], 1.2, delta=.03)
+
+    def test_narration_duplicate_caption_and_unscheduled_answer(self):
+        from narration_check import suggestions, validate
+        plan = validate({
+            "audience": "初中生",
+            "question": "面积会变吗？",
+            "misconception": "误把块数当面积",
+            "checks": ["面积相等"],
+            "beats": [
+                {"id": "a", "intent": "观察", "text": "先看左边。", "caption": "同样字幕。", "action": "画图"},
+                {"id": "b", "intent": "预测", "text": "右边呢？", "caption": "同样字幕。", "answer": "一样大。", "action": "对比", "pause_after": 1.0},
+            ],
+        })
+        notes = list(suggestions(plan))
+        self.assertTrue(any("字幕与上一段完全相同" in n for n in notes))
+        self.assertTrue(any("未指定 answer_at" in n for n in notes))
+
+    def test_sfx_cues_dedup_answer_overlap(self):
+        from sfx_engine import collect_cues
+        report = {
+            "beats": [
+                {"id": "a", "answer_time": None, "evidence": [{"time": 1.0, "label": "e1"}]},
+                {"id": "b", "answer_time": 5.0, "evidence": [{"time": 5.05, "label": "e2"}, {"time": 3.5, "label": "e3"}]},
+            ]
+        }
+        cues = collect_cues(report)
+        self.assertEqual(cues, [("pop", 1.0), ("pop", 3.5), ("chime", 5.0)])
 
 
 if __name__ == "__main__":

@@ -9,10 +9,10 @@
 1. [环境安装与全套配置](#1-环境安装与全套配置)
 2. [连续讲解与声音](#2-连续讲解与声音)
 3. [核心组件与场景 API 详解](#3-核心组件与场景-api-详解)
-   - [3.1 10 大美学主题一键换肤](#31-10-大美学主题一键换肤)
+   - [3.1 主题和配色](#31-主题和配色)
    - [3.2 公式智能多项式着色与渐变演进](#32-公式智能多项式着色与渐变演进)
-   - [3.3 纯粹单行自适应字幕与毫秒级语画同步](#33-纯粹单行自适应字幕与毫秒级语画同步)
-   - [3.4 电影级动态运镜与 3D HUD 抬头显示屏](#34-电影级动态运镜与-3d-hud-抬头显示屏)
+   - [3.3 字幕与配音时间](#33-字幕与配音时间)
+   - [3.4 二维与三维相机](#34-二维与三维相机)
    - [3.5 LayoutGuard 空间碰撞与视口越界防护](#35-layoutguard-空间碰撞与视口越界防护)
    - [3.6 高阶数学直觉装置库 (Intuition Rigs)](#36-高阶数学直觉装置库-intuition-rigs)
 4. [生产与效能工具链](#4-生产与效能工具链)
@@ -53,7 +53,7 @@ python skills/manim-video/scripts/check_env.py
 
 ## 2. 连续讲解与声音
 
-制作新课时，先用[讲解草稿](../skills/manim-video/templates/script_timeline_template.md)写清谁在看、可能误解什么、哪一个图形变化能帮助判断。创作者要求先审稿时，交付时间轴等待审阅。已有脚本或已选声音可以直接沿用。
+制作新课时，先用[分镜草稿](../skills/manim-video/templates/storyboard_template.md)写清谁在看、可能误解什么、哪一个图形变化能帮助判断。创作者要求先审稿时，交付时间轴等待审阅。已有脚本或已选声音可以直接沿用。
 
 以[投球示例](../skills/manim-video/examples/apex/README.md)为例，在仓库根目录运行以下命令。
 
@@ -73,23 +73,9 @@ python skills/manim-video/scripts/produce.py skills/manim-video/examples/apex/sc
 from base_scene import BaseMathScene, MovingCameraMathScene, ThreeDMathScene
 ```
 
-### 3.1 10 大美学主题一键换肤
-彻底告别死板的纯黑背景，在场景类中声明 `DEFAULT_THEME` 即可自动适配全套文字、网格、坐标系与公式反色：
-- `"3b1b_dark"`：3Blue1Brown 经典深空色 (`#121417`)
-- `"claude_light"`：Claude 象牙暖米纸学术风（公式自动转深炭灰，绝无白底白字隐形）
-- `"claude_dark"`：优雅深邃现代炭灰
-- `"nord"`：北极冰川深蓝极简风
-- `"chalkboard"`：经典教室深绿黑板风
-- `"solarized_light"`：日光清爽浅色纸张风
-- `"cyberpunk_neon"`：赛博高对比极客风
-- blueprint 工程蓝图
-- ink_wash 水墨纸面
-- swiss_modern 现代网格
+### 3.1 主题和配色
 
-```python
-class MyScene(BaseMathScene):
-    DEFAULT_THEME = "claude_light"  # 一键切换为顶级学刊质感
-```
+场景可通过 DEFAULT_THEME 选择基础配色。图形、字号和布局仍要按题材设计。换背景后抽查细刻度、辅助线和字幕的对比度。预设及字段在 [base_scene.py](../skills/manim-video/templates/base_scene.py) 中。
 
 ### 3.2 公式智能多项式着色与渐变演进
 不再需要手动数字符下标调试 `tex[0][1:4]`：
@@ -105,30 +91,13 @@ self.colorize_formula(formula, {
 self.stepwise_tex_transform(old_formula, new_formula, run_time=1.2)
 ```
 
-### 3.3 纯粹单行自适应字幕与毫秒级语画同步
-- **单行规范 (Strict Single-Line)**：底部字幕永远保持纯粹单行，杜绝笨重的双行占用纵向画面；
-- **智能自适应字号**：
-  - $\le 22$ 字：`20pt` 标准典雅
-  - $22 \sim 30$ 字：`17.5pt` 精致小巧
-  - $> 30$ 字：`15.5pt` 紧凑内敛
-  - 底层配备 `scale_to_fit_width(11.2)`，**从物理上 100% 杜绝文字超出屏幕**。
-- **语画同步用法**：
-```python
-with self.voiceover("当时间行进到圆周率派，动点刚好抵达实轴负一。") as tracker:
-    # 动画时长自动与实际语音音频时长完全对齐！
-    self.play(dot.animate(run_time=tracker.duration).move_to(target_pos))
-```
+### 3.3 字幕与配音时间
 
-### 3.4 电影级动态运镜与 3D HUD 抬头显示屏
-- **`MovingCameraMathScene`**：
-  ```python
-  self.camera_zoom_to(target_mobject, scale_factor=0.6, run_time=1.5)  # 平滑特写推镜
-  self.camera_pan_to(another_mobject, run_time=1.2)                     # 平移追踪
-  self.camera_reset(run_time=1.0)                                       # 镜头拉回避全景
-  ```
-- **`ThreeDMathScene` (3D 沉浸式曲面)**：
-  - `add_fixed_in_frame_mobjects(title, hud_panel)`：将 2D 标题、计分板、参数 HUD 牢牢锁定在屏幕前，不随 3D 摄像机翻转；
-  - `start_orbital_flight(speed=0.15)`：摄像机如无人机般环绕 3D 曲面平滑巡航巡检。
+连续讲解默认绘制底部字幕。使用 --captions separate 可只导出 SRT。无论哪种模式，答案都按 reveal_answer() 的时刻写入时间线。录音如果更换，重新确认关键字和动画的落点。旧场景仍可用 voiceover() 获取录音片段长度。
+
+### 3.4 二维与三维相机
+
+二维连续讲解使用 CameraLesson，详见[相机接口与保护区间](../skills/manim-video/references/camera.md)。既有 MovingCameraMathScene 脚本可继续用 camera_zoom_to、camera_pan_to、camera_reset。空间几何使用 ThreeDMathScene，屏幕固定物件通过 add_fixed_in_frame_mobjects 添加。
 
 ### 3.5 LayoutGuard 空间碰撞与视口越界防护
 ```python

@@ -34,7 +34,7 @@ def check_manim():
         print_status("Manim 模块", False, f"未安装或无法导入: {e}")
         return False
 
-def check_command(cmd_name, test_arg="--version"):
+def check_command(cmd_name, test_arg="--version", timeout=15):
     # 优先使用 PATH，如果未在 PATH 则检查 Python Scripts
     cmd_path = shutil.which(cmd_name)
     if not cmd_path:
@@ -49,7 +49,7 @@ def check_command(cmd_name, test_arg="--version"):
         return False, None
     
     try:
-        res = subprocess.run([cmd_path, test_arg], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", timeout=5, check=True)
+        res = subprocess.run([cmd_path, test_arg], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", timeout=timeout, check=True)
         first_line = (res.stdout or res.stderr).splitlines()[0] if (res.stdout or res.stderr) else "OK"
         print_status(cmd_name, True, f"{first_line[:50]}... ({cmd_path})")
         return True, cmd_path
@@ -73,6 +73,29 @@ def check_chinese_fonts():
         print_status("中文字体支持", False, f"ManimPango 检测异常: {e}")
         return False, None
 
+def check_optional_dependencies():
+    checks = [
+        ("PIL", "Pillow (拼图看板)"),
+        ("edge_tts", "edge-tts (在线配音)"),
+    ]
+    if sys.platform == "win32":
+        checks.append(("win32com.client", "pywin32 (SAPI 配音)"))
+    print("-" * 60)
+    print("可选组件与配音引擎状态:")
+    for module_name, label in checks:
+        try:
+            __import__(module_name)
+            print_status(label, True, "已安装")
+        except ImportError:
+            print_status(label, False, "未安装（按需安装）")
+    voxcpm_dir = os.environ.get("VOXCPM_MODEL_DIR")
+    if voxcpm_dir:
+        exists = os.path.isdir(voxcpm_dir)
+        print_status("VoxCPM 模型目录", exists, voxcpm_dir if exists else f"路径不存在: {voxcpm_dir}")
+    else:
+        print_status("VoxCPM 模型目录", False, "未设置 VOXCPM_MODEL_DIR（可选）")
+
+
 def main():
     print("=" * 60)
     print("           Manim 数学视频环境诊断报告")
@@ -85,6 +108,7 @@ def main():
     latex_ok, _ = check_command("latex", "--version")
     dvisvgm_ok, _ = check_command("dvisvgm", "--version")
     font_ok, pref_font = check_chinese_fonts()
+    check_optional_dependencies()
     
     print("=" * 60)
     all_ok = py_ok and manim_ok and ffmpeg_ok and ffprobe_ok and font_ok
